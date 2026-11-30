@@ -5,7 +5,7 @@
  * Set it back to 'pro' when the offer ends: the RTK Pro bar returns unchanged.
  * The offer copy is in translations.ts, keys v3.bf.*.
  */
-export const TOP_BANNER: 'pro' | 'black-friday' = 'black-friday'
+export const TOP_BANNER: 'pro' | 'black-friday' = 'pro'
 
 /** Shown as a small tag before the offer name. */
 export const BLACK_FRIDAY_YEAR = '2026'
