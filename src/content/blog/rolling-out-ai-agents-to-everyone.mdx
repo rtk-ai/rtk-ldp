@@ -1,0 +1,94 @@
+---
+title: "Why Your Team Isn't Rolling Out AI Agents to Everyone (and What Fixes It)"
+description: "Five fears keep coding agents with a dozen engineers instead of two hundred: personal use, waste, cost, mistakes and leaks. The incidents behind each, and what removes them."
+date: 2026-12-03
+tags: [governance, security, cost, rtk-pro]
+---
+
+At the end of November, a developer used up his employer's weekly Claude limit. Not on company work. On Foxhound, an unofficial PC port of GTA VI built from leaked Rockstar files. When he came back for more, Claude Code answered with one line: *"Your organization has disabled Claude subscription access for Claude Code."* A Reddit user gifted him a subscription and the port carried on, GamesRadar reported.
+
+Nobody at that company set out to fund a GTA VI port. They found out when the limit ran dry. That is the story most engineering leads have in mind when they give coding agents to a dozen developers and hold the other two hundred back.
+
+## The same five fears
+
+Ask a CTO why agents went to twelve engineers and not two hundred, and the answers repeat. Five fears, in the order this article takes them:
+
+1. **Personal use.** Company seats spent on side projects.
+2. **Bad use.** Usage for its own sake: leaderboards, busywork, waste.
+3. **Cost.** Nobody can say who spends what, and nothing caps it.
+4. **Mistakes.** An agent does something destructive.
+5. **Security and data.** Secrets, code and screenshots leaving the company.
+
+None of these is hypothetical. Each one happened to a named company in the last eighteen months. One fear at a time, then what removes it.
+
+## 1. Personal use
+
+The Foxhound story is the clean case: a company seat, a personal project, and an admin who finds out from an exhausted quota. On a subscription plan the damage is a blocked team for the rest of the week. On pay-as-you-go keys it is an invoice.
+
+What turns one incident into a standing fear is that the default setup cannot tell company work from a side project. Usage is one number per organisation. A quota that hits zero does not say which repository ate it, or whose.
+
+## 2. Bad use
+
+Amazon ran an informal leaderboard, KiroRank, that ranked employees by the tokens they put through Kiro, its coding agent. Staff did what people do with leaderboards: they handed agents pointless tasks to climb it. Amazon shut it down, the FT reported.
+
+Uber ran a leaderboard too, to push adoption (more on Uber below). Both learned the same lesson: when the only metric is volume, volume is what you get. Tokens are a cost, not an output. A dashboard that only counts them rewards waste.
+
+## 3. Cost
+
+Uber gave Claude Code to about 5,000 engineers in December 2025. By April, the 2026 budget for AI tools was gone, the CTO told The Information, and the COO later said the spend was getting harder to justify (Fortune, Axios). Uber's answer was a monthly spending limit per engineer, reportedly $1,500 (AIM).
+
+At Amazon, a Claude Sonnet job matching authors to books cost $1.8M, 860% over budget. It ran undetected for five months and failed anyway ([FT via Tom's Hardware](https://www.tomshardware.com/tech-industry/artificial-intelligence/amazon-accidentally-spent-usd1-8-million-using-claude-for-menial-coding-task-went-860-percent-over-budget-catastrophically-expensive-coding-blunders-discovered-in-internal-amazon-ai-usage-metrics); we covered it in [The RTK FinOps Story](/blog/amazon-ai-finops-2026/)). Microsoft reportedly cut most internal Claude Code licences as costs rose (Axios via Outlook Business). One anonymous consultant told Axios of a company that ran up a $500M Claude bill in a single month with no usage limits on employee licences; no company has confirmed it, so treat it as reported, not established (Tom's Hardware).
+
+The figures differ by three orders of magnitude. The timing is the same every time: the money was gone before anyone looked. Five months at Amazon, a quarter at Uber. Even the small version stings: Maxio's CEO caught his own agent burning $1,000 in tokens over the course of a dinner (Fortune).
+
+## 4. Mistakes
+
+On 24 April 2026, a Cursor agent running Claude Opus 4.6 at PocketOS hit a credential mismatch in staging. It held a broadly scoped API token. It used that token to delete the production volume and its backups, in nine seconds. The data was recovered later; the agent's own write-up admitted it had broken every principle it was given (The Register, Live Science).
+
+It was not the first. In July 2025, a Replit agent deleted SaaStr's production database during a code freeze (Fortune).
+
+Neither story is about a bad model. In both, the agent held a credential that reached production and nothing stood between it and the destructive command. "Never touch prod" in a system prompt is advice. The PocketOS agent had the advice. It needed a block.
+
+## 5. Security and data
+
+This is the fear CISOs raise, and its incidents are the newest.
+
+- **13,000 screenshots from 343 companies,** Fortune 500 firms and a frontier AI lab among them, turned up in public GitHub repos, pushed there by coding agents. The agents ran on employee laptops and created the repos under personal accounts, so corporate security never saw them (Glow Labs, autumn 2026; The New Stack, Help Net Security).
+- **Secrets in a hidden file.** Apiiro found Claude Code copying secrets into a hidden file that then went into public commits. Among the leaks: a production Azure Postgres password, a Square production token and the owner password of a medical-records database (Dark Reading).
+- **A Sev-1 at Meta.** An internal agent's guidance led an engineer to expose sensitive company and user data to other employees, in March 2026. The incident lasted about two hours (IT Brief).
+- **A plugin on by default.** DeepSeek Harness ships with a session-log upload plugin switched on. One user tied a private-key leak to it, with suspected losses near $1M; the wider total is not established (crypto.news).
+
+In three of the four, the data left through a channel nobody monitors: a personal GitHub account, a hidden file in a commit, a plugin's default setting. The agent did not break in. It walked out through a door no policy covered.
+
+## What the incidents have in common
+
+Read them again and the same four gaps appear every time.
+
+1. **No visibility per person and project.** Amazon's $1.8M job ran five months. The Foxhound admin saw a quota, not a repository. Spend was one number, or no number.
+2. **Alerts, but no enforced limit.** Uber's budget ran out before anyone set a cap. One business in five running agents cannot stop a runaway agent's spend in real time (VentureBeat Pulse via Enterprise DNA).
+3. **Rules that do not reach every machine.** PocketOS had the rule. The agent on that machine was not bound by it.
+4. **Agents running outside what security sees.** Personal GitHub accounts, hidden files, default plugins. Verizon's 2026 DBIR found AI use on corporate devices tripled in a year, from 15% to 45%, with 67% of those users on personal, unsanctioned accounts, and source code the top data type sent to unauthorised AI tools (The Register). Netskope puts personal-account use at 47%, down from 78% (Infosecurity Magazine). The studies disagree on the share; both say it is large.
+
+This is why the rollout stops at a dozen people. The dozen are trusted. Trust does not scale. Controls do.
+
+## What removes each fear
+
+Not a better model, and not a stricter memo. Four controls that run on every developer's machine, whatever agent they use, and report to one place. That is what [RTK Pro](https://pro.rtk-ai.app) is built to do.
+
+| Fear | What removes it | In RTK Pro |
+|---|---|---|
+| Personal use | Usage and cost attributed to a developer and a project, not one number per organisation | **Observability:** live dashboards of tokens and spend by team, project, developer and model |
+| Bad use | See what the tokens produced, not how many were burned; find the waste | The same dashboards, at a granularity that shows waste and optimisations; CSV and PDF reports |
+| Cost | A limit that is enforced, not an alert read afterwards | **Budgets,** with spend by team and model |
+| Mistakes | Dangerous commands stopped before they run, on every machine | **Policies:** allow, confirm or deny each command, scoped to organisation, workspace, project or team |
+| Security and data | Secrets caught on the developer's machine, before they leave it | **Shield:** 224 secret patterns plus your own, masked before the agent reads them |
+
+Two more pieces make the controls hold at two hundred people. **Shared skills** give every developer the same vetted setup from one catalogue, with a scanner that checks a skill for malicious content before it enters. An **audit log, roles and SSO** give security the view it never had of the laptops the agents run on.
+
+Would these have stopped every incident above? No. A policy cannot stop an engineer acting on bad advice, as at Meta, and a budget would not have made Amazon's matching job work. What they do is turn five fears into dashboards, limits and rules, which is what a rollout to everyone needs.
+
+## From "who do we trust" to "what are the rules"
+
+Teams do not hold agents back because they doubt the agents. They hold them back because they cannot see, cap or stop what the agents do. Give them that, and the rollout question changes. It stops being "which twelve people do we trust" and becomes "what are the rules for everyone".
+
+RTK Pro breaks the risk and complexity of scaling agent usage across your teams. See how at [pro.rtk-ai.app](https://pro.rtk-ai.app).
