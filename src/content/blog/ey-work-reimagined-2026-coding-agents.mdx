@@ -1,0 +1,98 @@
+---
+title: "85% of Your Best AI Users Take Risks: What EY's 2026 Work Reimagined Study Means for Coding Agents"
+description: "EY surveyed 21,500 employees. AI adoption is at 95%, and the people who get the most from it are the ones who take the most risks with it. What that means for teams running coding agents, and which parts RTK Pro covers."
+date: 2026-12-09
+tags: [governance, security, cost, rtk-pro]
+---
+
+import StatGrid from '../../components/blog/StatGrid.astro'
+
+## TL;DR
+
+EY's 2026 Work Reimagined study surveyed 21,500 employees in more than 70 countries. AI adoption is now at 95%, and tools no longer set companies apart. What does is the support around them: guardrails, enablement and access. The employees who get that support perform best, and they also take the most risks. 85% of them did something risky with AI in the last year, from personal accounts to company data in public tools. Only 16% of leaders see their AI costs in real time.
+
+<StatGrid stats={[
+  { value: '95%', label: 'of employees use AI at work, up from 88% in 2025' },
+  { value: '85%', label: 'of AI-confident employees did something risky with AI in a year' },
+  { value: '16%', label: 'of leaders have real-time visibility into AI costs' },
+  { value: '8×', label: 'more likely to report high performance with strong AI support' },
+]} />
+
+## What EY measured
+
+EY surveyed 21,500 full-time employees across 19 sectors in August and September 2026, then interviewed leaders at companies such as Vanguard, H&M Group, Mentimeter and Xylem. It published the results on December 9.
+
+Adoption is no longer the question. 95% of employees use AI, and daily use went from 23% in 2024 to 68% in 2026.
+
+EY then modelled what drives company performance. The largest effect came from what it calls the organizational support system:
+
+- **Governance and guardrails:** clear rules on which tools to use, and how.
+- **Team enablement:** managers who protect time to learn and apply AI.
+- **Fair and appropriate access:** the right tools for each role.
+
+EY splits respondents by how much of that support they get. The top 18% are "AI-confident". The bottom 19% are "AI-cautious". AI-confident employees are eight times more likely to say their company outperforms its peers.
+
+## The risks come with the performance
+
+The same group takes the most risks. 85% of AI-confident employees report at least one form of risky AI behavior in the last 12 months. EY's chart shows four of them:
+
+- 54% used a personal AI account for work (25% of AI-cautious employees).
+- 42% entered company, client or work information into public AI tools (10%).
+- 36% used unapproved AI tools (17%).
+- 33% used AI without knowing whether it was allowed (15%).
+
+These are not disgruntled employees. 94% of AI-confident employees trust their employer. They take shortcuts to keep up: they are more than twice as likely to have seen their workload rise sharply.
+
+Costs follow the same pattern. Heavy users push AI spend up even as token prices fall. 69% of employees work under token or cost limits. Yet only 16% of leaders have comprehensive, real-time visibility into AI costs and strong confidence in measuring the return. Without that view, EY says, teams build duplicate agents and reach for expensive tools when a cheaper one would do.
+
+## What this means for coding agents
+
+Coding agents sit at the far end of what EY measures. Developers use them daily, hand them real tasks and let them read the repository, the logs and the .env file.
+
+So each finding has a direct version in an engineering team:
+
+- A personal account means a personal Claude or Cursor subscription on a work repository, outside anything the company sees.
+- Company data in a public tool means source code and command output in a prompt, and sometimes a secret. We covered where those prompts can end up in [the Dragos canary study](/blog/dragos-canary-study-rtk-pro/).
+- Low cost visibility means a bill per organisation, not per team or project. We collected the incidents that follow in [Why Your Team Isn't Rolling Out AI Agents to Everyone](/blog/rolling-out-ai-agents-to-everyone/).
+
+EY's answer is not to take the tools away. Vanguard's HR lead told EY that gating people from the best tools makes them more skeptical. EY's advice is to build the guardrails into the work, "so the safe way is the easy way". For agents, it recommends a chain of control that connects monitoring, detection and recovery.
+
+## Where RTK Pro fits
+
+RTK Pro runs on each developer's machine, under the coding agent, and reports to one dashboard. Here is how it maps to the gaps EY found.
+
+| What EY found | What RTK Pro does |
+|---|---|
+| Work data entered into AI tools | **Shield** masks secrets on the machine before the agent reads them: 224 built-in patterns plus your own rules. The dashboard gets a fingerprint, never the value. |
+| Unapproved tools, and AI used without knowing the rules | A **shared catalogue** of skills and MCP tools, assigned per organisation, workspace and project, with risky skills refused. **Policies** allow, confirm or deny commands on every machine. |
+| 16% real-time cost visibility | **Observability:** tokens and spend by team, project, developer and model. **Budgets** per team. |
+| A chain of control for agents | The **audit log** records who did what and whether it was allowed. **Sandboxes** keep agent runs away from production. Roles and SSO decide who changes the rules. |
+
+It also helps with the access part of EY's plan. RTK Pro is built on rtk, the open-source core that already compresses command output for 140K+ developers. The safe setup is the same one developers already run, so nobody has to give up the tools that made them productive.
+
+## What it does not do
+
+Some limits, stated plainly:
+
+- EY surveyed all employees, not developers. Its figures are self-reported. We use them as a signal, not as a measure of engineering teams.
+- RTK Pro covers the machines it runs on. A personal account on a personal laptop stays out of its view.
+- Shield is pattern-based. A secret that matches no rule goes through.
+- Half of EY's plan is about people: protected learning time, managers who lead by example, recognition for good AI use. No tool does that part.
+
+## Try RTK Pro
+
+Start free at [pro.rtk-ai.app](https://pro.rtk-ai.app). The trial includes every feature until it ends.
+
+Then, on each developer machine:
+
+```bash
+curl -fsSL https://github.com/rtk-ai/rtk-pro-releases/releases/latest/download/install.sh | sh
+rtk init --global
+rtk login --endpoint https://<your-team>.cloud.rtk-ai.app
+```
+
+After a few sessions, open the dashboard. The cost and Shield pages show what your agents spend and what they would have sent.
+
+## Sources
+
+- EY, [Will AI reshape work by default or by design? (2026 EY Work Reimagined study)](https://www.ey.com/en_gl/insights/workforce/work-reimagined-survey), December 9, 2026
