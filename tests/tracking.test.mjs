@@ -145,12 +145,23 @@ test('init uses the contract options and super properties', async () => {
   assert.equal(o.cookieless_mode, 'on_reject')
   assert.equal(o.opt_out_capturing_by_default, true)
   assert.equal(o.autocapture, false)
-  assert.equal(o.capture_pageleave, false)
+  assert.equal(o.capture_pageleave, 'if_capture_pageview')
+  assert.equal(o.defaults, '2026-08-30')
   assert.deepEqual(s.calls.find((c) => c[0] === 'register')[1], { surface: 'oss', environment: 'prod', schema_version: 1 })
   const optIns = s.calls.filter((c) => c[0] === 'opt_in')
   assert.equal(optIns.length, 1)
   assert.deepEqual(optIns[0][1], { captureProperties: { surface: 'oss', environment: 'prod', schema_version: 1 } })
   assert.equal(environmentFor('localhost'), 'nonprod')
+})
+
+test('every event leaving the browser carries the fixed properties, even once the SDK has dropped registered ones', async () => {
+  const s = stubEnv()
+  await startTracking(s.env)
+  const beforeSend = s.calls.find((c) => c[0] === 'init')[2].before_send
+  const sent = beforeSend({ event: 'github_click', properties: { placement: 'nav-community' } })
+  assert.deepEqual(sent.properties, { placement: 'nav-community', surface: 'oss', environment: 'prod', schema_version: 1 })
+  assert.deepEqual(beforeSend({ event: '$pageleave' }).properties, { surface: 'oss', environment: 'prod', schema_version: 1 })
+  assert.equal(beforeSend(null), null)
 })
 
 test('consent events drive opt in and out', async () => {

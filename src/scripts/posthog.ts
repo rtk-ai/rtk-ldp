@@ -21,14 +21,24 @@ export interface TrackerEnv {
   load: () => Promise<PostHogLike>
 }
 
+type CapturedEvent = { properties?: Record<string, unknown> } | null
+
+export function withProperties(fixed: Record<string, unknown>) {
+  return (event: CapturedEvent): CapturedEvent => {
+    if (event) event.properties = { ...event.properties, ...fixed }
+    return event
+  }
+}
+
 export function buildConfig(host: string) {
   return {
     api_host: host,
+    defaults: '2026-08-30',
     cookieless_mode: 'on_reject',
     opt_out_capturing_by_default: true,
     autocapture: false,
     capture_pageview: true,
-    capture_pageleave: false,
+    capture_pageleave: 'if_capture_pageview',
     disable_session_recording: true,
     capture_performance: false,
     enable_heatmaps: false,
@@ -109,6 +119,7 @@ export async function startTracking(env: TrackerEnv): Promise<boolean> {
     const instance = await env.load()
     const config = {
       ...buildConfig(env.host || DEFAULT_HOST),
+      before_send: withProperties(superProperties),
       loaded: (loaded: PostHogLike) => {
         loaded.register(superProperties)
         if (changed) applyConsent(loaded, latest, superProperties)
