@@ -140,7 +140,7 @@ export async function startTracking(env: TrackerEnv): Promise<boolean> {
       try {
         instance.capture(p.event, p.properties, p.beacon ? { transport: 'sendBeacon' } : undefined)
       } catch {}
-    })
+    }, true)
     return true
   } catch {
     return false

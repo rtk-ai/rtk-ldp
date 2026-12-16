@@ -122,10 +122,11 @@ function stubEnv({ key = 'phc_test', stored = null, hostname = 'www.rtk-ai.app',
     localStorage: { getItem: () => stored },
     addEventListener: (n, f) => { winListeners[n] = f },
   }
-  const doc = { addEventListener: (n, f) => { docListeners[n] = f } }
+  const docCapture = {}
+  const doc = { addEventListener: (n, f, capture) => { docListeners[n] = f; docCapture[n] = capture } }
   let loads = 0
   const env = { key, host: 'https://eu.i.posthog.com', win, doc, load: async () => { loads++; return ph } }
-  return { env, calls, winListeners, docListeners, loads: () => loads }
+  return { env, calls, winListeners, docListeners, docCapture, loads: () => loads }
 }
 
 test('nothing initialises without a key', async () => {
@@ -162,6 +163,12 @@ test('every event leaving the browser carries the fixed properties, even once th
   assert.deepEqual(sent.properties, { placement: 'nav-community', surface: 'oss', environment: 'prod', schema_version: 1 })
   assert.deepEqual(beforeSend({ event: '$pageleave' }).properties, { surface: 'oss', environment: 'prod', schema_version: 1 })
   assert.equal(beforeSend(null), null)
+})
+
+test('clicks are read in the capture phase, before a button can replace the clicked icon', async () => {
+  const s = stubEnv()
+  await startTracking(s.env)
+  assert.equal(s.docCapture.click, true)
 })
 
 test('consent events drive opt in and out', async () => {
