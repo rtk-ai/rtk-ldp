@@ -27,7 +27,7 @@ export default defineConfig({
   },
   redirects: {
     // RTK Cloud waitlist page → RTK Pro site
-    '/cloud/': 'https://pro.rtk-ai.app',
+    '/cloud/': 'https://pro.rtk-ai.app/?rtk_from=oss-cloud-redirect',
     // Backcompat: old /guide/ URLs → new /docs/
     '/guide/': '/docs/',
     '/guide/what-rtk-covers/': '/docs/resources/what-rtk-covers/',

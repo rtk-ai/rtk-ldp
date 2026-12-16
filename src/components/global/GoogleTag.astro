@@ -118,6 +118,10 @@
     s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
     document.head.appendChild(s);
 
+    function notify(value) {
+      try { window.dispatchEvent(new CustomEvent('rtk-consent-change', { detail: value })); } catch (e) {}
+    }
+
     function store(value) {
       try { localStorage.setItem(KEY, value); } catch (e) {}
     }
@@ -143,6 +147,7 @@
         store('denied');
         banner.remove();
         window.gtag('consent', 'update', { analytics_storage: 'denied' });
+        notify('denied');
       });
 
       var accept = document.createElement('button');
@@ -152,6 +157,7 @@
         store('granted');
         banner.remove();
         window.gtag('consent', 'update', { analytics_storage: 'granted' });
+        notify('granted');
       });
 
       actions.appendChild(decline);
@@ -170,6 +176,7 @@
 
     window.rtkConsentReset = function () {
       try { localStorage.removeItem(KEY); } catch (e) {}
+      notify(null);
       onReady(showBanner);
     };
   })();

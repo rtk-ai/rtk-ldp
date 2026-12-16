@@ -11,6 +11,9 @@ export function initCopyButtons() {
         if (btn.dataset.gaEvent && typeof (window as any).gtag === 'function') {
           ;(window as any).gtag('event', btn.dataset.gaEvent, { id: btn.dataset.gaId ?? '' })
         }
+        if (btn.dataset.gaEvent === 'pipeline_install_copy') {
+          window.dispatchEvent(new CustomEvent('rtk-track', { detail: { event: 'pipeline_install_copy', properties: { id: btn.dataset.gaId ?? '' } } }))
+        }
         const original = btn.innerHTML
         btn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>`
         btn.style.color = 'var(--accent)'
