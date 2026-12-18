@@ -48,7 +48,7 @@ const copyIcon = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" st
         <p>{t('v3.install.quick_desc', lang)}</p>
         <div class="lp3-cta-cmd">
           <code><span class="p">$</span> {curlCmd}</code>
-          <button class="lp3-copy-btn" data-copy={curlCmd} aria-label="Copy install command" set:html={copyIcon} />
+          <button class="lp3-copy-btn" data-copy={curlCmd} data-ph-event="install_copy" data-ph-method="curl" aria-label="Copy install command" set:html={copyIcon} />
         </div>
       </div>
 
@@ -57,18 +57,18 @@ const copyIcon = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" st
         <p>{t('v3.install.brew_desc', lang)}</p>
         <div class="lp3-cta-cmd">
           <code><span class="p">$</span> {brewCmd}</code>
-          <button class="lp3-copy-btn" data-copy={brewCmd} aria-label="Copy Homebrew install command" set:html={copyIcon} />
+          <button class="lp3-copy-btn" data-copy={brewCmd} data-ph-event="install_copy" data-ph-method="brew" aria-label="Copy Homebrew install command" set:html={copyIcon} />
         </div>
         <div class="lp3-cta-cmd">
           <code><span class="p">$</span> {brewUpgrade}</code>
-          <button class="lp3-copy-btn" data-copy={brewUpgrade} aria-label="Copy Homebrew upgrade command" set:html={copyIcon} />
+          <button class="lp3-copy-btn" data-copy={brewUpgrade} data-ph-event="install_copy" data-ph-method="brew_upgrade" aria-label="Copy Homebrew upgrade command" set:html={copyIcon} />
         </div>
       </div>
 
       <div class="lp3-install-card reveal">
         <h3>{t('v3.install.binaries', lang)}</h3>
         <p>{t('v3.install.binaries_desc', lang)}</p>
-        <a href="https://github.com/rtk-ai/rtk/releases" class="lp3-install-link" target="_blank" rel="noopener">
+        <a href="https://github.com/rtk-ai/rtk/releases" data-ph-event="github_click" data-ph-placement="install-releases" class="lp3-install-link" target="_blank" rel="noopener">
           {t('v3.install.releases', lang)} <span aria-hidden="true">↗</span>
         </a>
       </div>

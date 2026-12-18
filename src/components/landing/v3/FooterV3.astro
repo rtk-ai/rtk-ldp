@@ -8,6 +8,7 @@ import IconXLogo from '../../ui/icons/IconXLogo.astro'
 import IconStar from '../../ui/icons/IconStar.astro'
 import { getRelativeLocaleUrl } from 'astro:i18n'
 import { t, LOCALES, localizedPath, type Lang } from '../../../lib/i18n'
+import { proUrl } from '../../../lib/handoff'
 import { getRepoFacts } from '../../../lib/github'
 
 interface Props {
@@ -53,7 +54,7 @@ const columns = [
     title: t('footer.col_community', lang),
     links: [
       { href: teamHref, label: t('footer.team', lang) },
-      { href: 'https://github.com/rtk-ai/rtk', label: t('footer.github_repo', lang), ext: true },
+      { href: 'https://github.com/rtk-ai/rtk', label: t('footer.github_repo', lang), ext: true, repo: true },
       { href: 'https://discord.gg/RySmvNF5kF', label: t('footer.discord_server', lang), ext: true },
       { href: 'https://github.com/rtk-ai/rtk/issues', label: t('footer.issues', lang), ext: true },
       { href: 'https://github.com/rtk-ai/rtk/discussions', label: t('footer.discussions', lang), ext: true },
@@ -82,7 +83,7 @@ const columns = [
           <a href={`${homeHref}#install`} class="lp3-btn lp3-btn-primary lp3-btn-sm">
             {t('hero.cta_install', lang)} <span class="arr" aria-hidden="true">→</span>
           </a>
-          <a href="https://github.com/rtk-ai/rtk" class="lp3-btn lp3-btn-ghost lp3-btn-sm" target="_blank" rel="noopener">
+          <a href="https://github.com/rtk-ai/rtk" data-ph-event="github_click" data-ph-placement="footer-cta" class="lp3-btn lp3-btn-ghost lp3-btn-sm" target="_blank" rel="noopener">
             <IconGitHub size={14} /> {t('hero.cta_star', lang)}
           </a>
         </div>
@@ -103,7 +104,7 @@ const columns = [
           <span class="ver">{version}</span>
         </div>
         <div class="lp3-footer-social">
-          <a href="https://github.com/rtk-ai/rtk" target="_blank" rel="noopener" aria-label={t('ui.nav_github', lang)}>
+          <a href="https://github.com/rtk-ai/rtk" data-ph-event="github_click" data-ph-placement="footer-social" target="_blank" rel="noopener" aria-label={t('ui.nav_github', lang)}>
             <IconGitHub size={16} />
           </a>
           <a href="https://discord.gg/RySmvNF5kF" target="_blank" rel="noopener" aria-label={t('aria.join_discord', lang)}>
@@ -130,7 +131,7 @@ const columns = [
             <summary>{col.title}<Fragment set:html={caret} /></summary>
             <div class="lp3-footer-links">
               {col.links.map(l => (
-                <a href={l.href} {...(l.ext ? { target: '_blank', rel: 'noopener' } : {})}>{l.label}</a>
+                <a href={l.href} {...(l.ext ? { target: '_blank', rel: 'noopener' } : {})} {...(l.repo ? { 'data-ph-event': 'github_click', 'data-ph-placement': 'footer-community' } : {})}>{l.label}</a>
               ))}
             </div>
           </details>
@@ -138,10 +139,10 @@ const columns = [
         <details class="lp3-footer-col" open>
           <summary>{t('footer.col_products', lang)}<Fragment set:html={caret} /></summary>
           <div class="lp3-footer-links">
-          <a href="https://pro.rtk-ai.app" class="is-pro">RTK Pro</a>
+          <a href={proUrl('footer')} class="is-pro" data-ph-event="pro_handoff_click" data-ph-placement="footer">RTK Pro</a>
           <a href={benchHref}>{t('nav.benchmarks', lang)}</a>
           <a href="/blog/">{t('nav.blog', lang)}</a>
-          <a href="https://pro.rtk-ai.app/careers" target="_blank" rel="noopener">{t('footer.careers', lang)}</a>
+          <a href={proUrl('careers', '/careers')} data-ph-event="pro_handoff_click" data-ph-placement="careers" target="_blank" rel="noopener">{t('footer.careers', lang)}</a>
           <span class="sub">{t('footer.col_legal', lang)}</span>
           <a href="https://github.com/rtk-ai/rtk/blob/master/LICENSE" target="_blank" rel="noopener">{t('footer.license', lang)}</a>
           <a href="https://github.com/rtk-ai/rtk/blob/master/CONTRIBUTING.md" target="_blank" rel="noopener">{t('footer.contributing', lang)}</a>
