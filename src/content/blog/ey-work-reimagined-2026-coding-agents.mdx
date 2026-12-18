@@ -59,14 +59,14 @@ EY's answer is not to take the tools away. Vanguard's HR lead told EY that gatin
 
 ## Where RTK Pro fits
 
-RTK Pro runs on each developer's machine, under the coding agent, and reports to one dashboard. Here is how it maps to the gaps EY found.
+RTK Pro runs on each developer's machine, under the coding agent. It can also send every Claude Code request through one company gateway. Both report to the same dashboard. Here is how it maps to the gaps EY found.
 
 | What EY found | What RTK Pro does |
 |---|---|
 | Work data entered into AI tools | **Shield** masks secrets on the machine before the agent reads them: 224 built-in patterns plus your own rules. The dashboard gets a fingerprint, never the value. |
 | Unapproved tools, and AI used without knowing the rules | A **shared catalogue** of skills and MCP tools, assigned per organisation, workspace and project, with risky skills refused. **Policies** allow, confirm or deny commands on every machine. |
-| 16% real-time cost visibility | **Observability:** tokens and spend by team, project, developer and model. **Budgets** per team. |
-| A chain of control for agents | The **audit log** records who did what and whether it was allowed. **Sandboxes** keep agent runs away from production. Roles and SSO decide who changes the rules. |
+| 16% real-time cost visibility | **The company gateway:** Claude Code requests from every developer go through one proxy, hosted by RTK or, on Enterprise, on your own servers. Its request log shows each request with its member, project, model and tokens. **Observability:** tokens and spend by team, project, developer and model. **Budgets** per team. |
+| A chain of control for agents | The **audit log** records who did what and whether it was allowed. By default, the gateway only accepts computers enrolled with `rtk login`, and can be limited to your own networks. Roles and SSO decide who changes the rules. |
 
 It also helps with the access part of EY's plan. RTK Pro is built on rtk, the open-source core that already compresses command output for 140K+ developers. The safe setup is the same one developers already run, so nobody has to give up the tools that made them productive.
 
@@ -83,13 +83,7 @@ Some limits, stated plainly:
 
 Start free at [pro.rtk-ai.app](https://pro.rtk-ai.app). The trial includes every feature until it ends.
 
-Then, on each developer machine:
-
-```bash
-curl -fsSL https://github.com/rtk-ai/rtk-pro-releases/releases/latest/download/install.sh | sh
-rtk init --global
-rtk login --endpoint https://<your-team>.cloud.rtk-ai.app
-```
+Then two commands to go on each developer machine: one to install RTK Pro, one to log in.
 
 After a few sessions, open the dashboard. The cost and Shield pages show what your agents spend and what they would have sent.
 
