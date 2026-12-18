@@ -3,6 +3,7 @@ title: "85% of Your Best AI Users Take Risks: What EY's 2026 Work Reimagined Stu
 description: "EY surveyed 21,500 employees. AI adoption is at 95%, and the people who get the most from it are the ones who take the most risks with it. What that means for teams running coding agents, and which parts RTK Pro covers."
 date: 2026-12-09
 tags: [governance, security, cost, rtk-pro]
+image: /assets/blog/ey-work-reimagined-2026.jpg
 ---
 
 import StatGrid from '../../components/blog/StatGrid.astro'
@@ -18,6 +19,8 @@ EY's 2026 Work Reimagined study surveyed 21,500 employees in more than 70 countr
   { value: '8×', label: 'more likely to report high performance with strong AI support' },
 ]} />
 
+<img src="/assets/blog/ey-work-reimagined-2026.webp" alt="Tangled threads of light carrying golden keys pass through a glass shield; the keys dissolve into dust and the threads leave as clean green beams" width="1344" height="768" loading="lazy" />
+
 ## What EY measured
 
 EY surveyed 21,500 full-time employees across 19 sectors in August and September 2026, then interviewed leaders at companies such as Vanguard, H&M Group, Mentimeter and Xylem. It published the results on December 9.
@@ -26,7 +29,7 @@ Adoption is no longer the question. 95% of employees use AI, and daily use went 
 
 EY then modelled what drives company performance. The largest effect came from what it calls the organizational support system:
 
-- **Governance and guardrails:** clear rules on which tools to use, and how.
+- **Governance and guardrails:** clear rules on which tools to use, and how. For agents, that means an audit trail too: what they did, and what they were allowed to do.
 - **Team enablement:** managers who protect time to learn and apply AI.
 - **Fair and appropriate access:** the right tools for each role.
 
@@ -66,7 +69,7 @@ RTK Pro runs on each developer's machine, under the coding agent. It can also se
 | Work data entered into AI tools | **Shield** masks secrets on the machine before the agent reads them: 224 built-in patterns plus your own rules. The dashboard gets a fingerprint, never the value. |
 | Unapproved tools, and AI used without knowing the rules | A **shared catalogue** of skills and MCP tools, assigned per organisation, workspace and project, with risky skills refused. **Policies** allow, confirm or deny commands on every machine. |
 | 16% real-time cost visibility | **The company gateway:** Claude Code requests from every developer go through one proxy, hosted by RTK or, on Enterprise, on your own servers. Its request log shows each request with its member, project, model and tokens. **Observability:** tokens and spend by team, project, developer and model. **Budgets** per team. |
-| A chain of control for agents | The **audit log** records who did what and whether it was allowed. By default, the gateway only accepts computers enrolled with `rtk login`, and can be limited to your own networks. Roles and SSO decide who changes the rules. |
+| A chain of control for agents | The **audit log** records who did what and whether it was allowed. The gateway can be limited to your own networks. Roles and SSO decide who changes the rules. |
 
 It also helps with the access part of EY's plan. RTK Pro is built on rtk, the open-source core that already compresses command output for 140K+ developers. The safe setup is the same one developers already run, so nobody has to give up the tools that made them productive.
 
@@ -75,13 +78,13 @@ It also helps with the access part of EY's plan. RTK Pro is built on rtk, the op
 Some limits, stated plainly:
 
 - EY surveyed all employees, not developers. Its figures are self-reported. We use them as a signal, not as a measure of engineering teams.
-- RTK Pro covers the machines it runs on. A personal account on a personal laptop stays out of its view.
-- Shield is pattern-based. A secret that matches no rule goes through.
+- RTK Pro covers the machines logged in to your team with `rtk login`. On those, everything goes through it, whatever Claude account the developer uses. A machine that never logged in stays out of its view.
+- Shield is pattern-based: 224+ built-in patterns, plus your own. A secret that matches none of them goes through.
 - Half of EY's plan is about people: protected learning time, managers who lead by example, recognition for good AI use. No tool does that part.
 
 ## Try RTK Pro
 
-Start free at [pro.rtk-ai.app](https://pro.rtk-ai.app). The trial includes every feature until it ends.
+Start free at [pro.rtk-ai.app](https://pro.rtk-ai.app).
 
 Then two commands to go on each developer machine: one to install RTK Pro, one to log in.
 
