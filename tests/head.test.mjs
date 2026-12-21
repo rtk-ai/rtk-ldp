@@ -45,6 +45,7 @@ function boot({
   referrer = undefined,
   storage = {},
   nowMs = undefined,
+  before = '',
 } = {}) {
   const reloads = []
   const vc = new VirtualConsole()
@@ -72,7 +73,7 @@ function boot({
   }
   const consentEvents = []
   w.document.addEventListener('rtk:consent', () => consentEvents.push({ ...w.rtkVisitor().consent }))
-  w.eval(`window.rtkTagConfig=${JSON.stringify(config)};\n${HEAD}`)
+  w.eval(`${before}\nwindow.rtkTagConfig=${JSON.stringify(config)};\n${HEAD}`)
   const cookies = () => jar.getCookiesSync(url)
   return {
     w,
@@ -528,6 +529,48 @@ test('without a configured domain the cookie domain comes from the host; a confi
   await settle()
   assert.ok(jar.getCookiesSync('https://pro.preprod.rtk-ai.app/').some((c) => c.key === 'rtk_consent'))
   assert.equal(jar.getCookiesSync('https://pro.rtk-ai.app/').some((c) => c.key === 'rtk_consent'), false)
+})
+
+test('head.js removes the PostHog hand-off from the address before any tag can read it, and exposes it once', async () => {
+  const did = '019b4f3a-1c2d-7e8f-9a0b-1c2d3e4f5a6b'
+  const sid = '019b4f3a-1c2d-7aaa-9a0b-1c2d3e4f5a6c'
+  const jar = new CookieJar()
+  seed(jar, 'rtk_consent', { analytics: true, ads: true, by: 'user', at: Math.floor(Date.now() / 1000) }, 'https://pro.preprod.rtk-ai.app/')
+  const spy = `
+    window.__seen = []
+    history.replaceState({ 'sveltekit:index': 7 }, '')
+    const original = history.replaceState.bind(history)
+    history.replaceState = (state, unused, url) => {
+      window.__seen.push({ url: String(url), state, tags: [typeof window.gtag, typeof window.lintrk, typeof window.rdt, typeof window.twq, Array.isArray(window.dataLayer)] })
+      return original(state, unused, url)
+    }
+  `
+  const url = `https://pro.preprod.rtk-ai.app/auth/github/callback?rtk_from=oss-footer&ph_distinct_id=${did}&code=c&ph_session_id=${sid}#plans`
+  const p = boot({ url, jar, before: spy, config: { ...FULL, cookieDomain: '' } })
+  await settle()
+  const seen = plain(p.w.__seen)
+  assert.equal(seen.length, 1)
+  assert.equal(seen[0].url, 'https://pro.preprod.rtk-ai.app/auth/github/callback?rtk_from=oss-footer&code=c#plans')
+  assert.deepEqual(seen[0].state, { 'sveltekit:index': 7 })
+  assert.deepEqual(seen[0].tags, ['undefined', 'undefined', 'undefined', 'undefined', false])
+  assert.equal(p.w.location.href, 'https://pro.preprod.rtk-ai.app/auth/github/callback?rtk_from=oss-footer&code=c#plans')
+  assert.deepEqual(plain(p.w.rtkHandoff), { distinctId: did, sessionId: sid })
+  p.w.history.pushState({}, '', '/account')
+  p.w.rtkTrackPageChange()
+  await p.w.rtkTrack('view_offer')
+  await settle()
+  const everything = JSON.stringify([p.dataLayer(), plain(p.w.lintrk.q), plain(p.w.rdt.callQueue), plain([...p.w.twq.queue].map((a) => Array.from(a))), p.scripts()])
+  assert.ok(p.dataLayer().some((c) => c[0] === 'config' && c[2]?.page_location))
+  assert.doesNotMatch(everything, /ph_distinct_id|ph_session_id|019b4f3a/)
+
+  const none = boot({ url: 'https://pro.preprod.rtk-ai.app/?rtk_from=oss-nav', before: spy })
+  await settle()
+  assert.deepEqual(plain(none.w.__seen), [])
+  assert.equal(none.w.rtkHandoff, undefined)
+  const one = boot({ url: `https://www.preprod.rtk-ai.app/?ph_session_id=${sid}` })
+  await settle()
+  assert.equal(one.w.location.href, 'https://www.preprod.rtk-ai.app/')
+  assert.deepEqual(plain(one.w.rtkHandoff), { distinctId: '', sessionId: sid })
 })
 
 test('missing IDs turn each tool off; with none, only the banner and the cookies run', async () => {

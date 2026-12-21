@@ -1,6 +1,26 @@
 (() => {
   'use strict';
 
+  (() => {
+    try {
+      const HANDOFF = ['ph_distinct_id', 'ph_session_id'];
+      const q = location.href.indexOf('?');
+      if (q < 0) return;
+      const url = new URL(location.href);
+      if (!HANDOFF.some((name) => url.searchParams.has(name))) return;
+      window.rtkHandoff = {
+        distinctId: url.searchParams.get(HANDOFF[0]) || '',
+        sessionId: url.searchParams.get(HANDOFF[1]) || '',
+      };
+      const hash = location.href.indexOf('#', q);
+      const end = hash < 0 ? location.href.length : hash;
+      const query = location.href.slice(q + 1, end).split('&');
+      const kept = query.filter((part) => part && !HANDOFF.includes(part.split('=')[0]));
+      const clean = location.href.slice(0, q) + (kept.length ? `?${kept.join('&')}` : '') + location.href.slice(end);
+      history.replaceState(history.state, '', clean);
+    } catch {}
+  })();
+
   const CONFIG = window.rtkTagConfig || {};
   const IS_PRO = CONFIG.site === 'pro';
   const SITE = IS_PRO ? 'pro' : 'www';
