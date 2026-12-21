@@ -211,6 +211,9 @@ test('withdrawing from the footer reloads the page, clears attribution and tag c
   for (const name of ['_ga', '_ga_ABC', '_gcl_au', '_twclid', '_rdt_uuid', 'li_sugr'])
     jar.setCookieSync(`${name}=x; Path=/; Domain=.rtk-ai.app`, 'https://pro.rtk-ai.app/')
   p.w.localStorage.setItem('li_hem', 'hash')
+  p.w.localStorage.setItem('_gcl_ls', '{"gclid":"g1"}')
+  p.w.sessionStorage.setItem('_gcl_dc', 'x')
+  p.w.localStorage.setItem('keep_me', '1')
   p.w.rtkConsentReset()
   assert.ok(p.banner())
   assert.equal(p.w.document.querySelector('[name="analytics"]').checked, true)
@@ -220,8 +223,21 @@ test('withdrawing from the footer reloads the page, clears attribution and tag c
   assert.equal(p.cookie('rtk_attribution'), undefined)
   for (const name of ['_ga', '_ga_ABC', '_gcl_au', '_twclid', '_rdt_uuid', 'li_sugr']) assert.equal(p.cookie(name), undefined, name)
   assert.equal(p.w.localStorage.getItem('li_hem'), null)
+  assert.equal(p.w.localStorage.getItem('_gcl_ls'), null)
+  assert.equal(p.w.sessionStorage.getItem('_gcl_dc'), null)
+  assert.equal(p.w.localStorage.getItem('keep_me'), '1')
   assert.equal(p.w['ga-disable-G-SITE'], true)
   assert.equal(p.w['ga-disable-G-SHARED'], true)
+})
+
+test('every load without ads consent removes the Google Ads storage keys', async () => {
+  for (const ads of [false, true]) {
+    const jar = seed(new CookieJar(), 'rtk_consent', { analytics: true, ads, by: 'user', at: Math.floor(Date.now() / 1000) })
+    const p = boot({ jar, storage: { _gcl_ls: '{}', keep_me: '1' } })
+    await settle()
+    assert.equal(p.w.localStorage.getItem('_gcl_ls'), ads ? '{}' : null, `ads ${ads}`)
+    assert.equal(p.w.localStorage.getItem('keep_me'), '1')
+  }
 })
 
 test('without analytics consent PostHog leaves nothing behind except its opt-out record', async () => {

@@ -344,21 +344,21 @@
 
   function clearTagCookies() {
     const withdrawn = [];
+    const withdrawnKeys = [];
     if (!consent.analytics) {
       withdrawn.push('_ga', 'ph_');
-      for (const storage of ['localStorage', 'sessionStorage']) {
-        try {
-          const keys = Object.keys(window[storage]);
-          for (const key of keys) {
-            if (key.startsWith('ph_') || key.startsWith('__ph_opt_in_out_')) window[storage].removeItem(key);
-          }
-        } catch {}
-      }
+      withdrawnKeys.push('ph_', '__ph_opt_in_out_');
     }
     if (!consent.ads) {
       withdrawn.push('_gcl_', '_rdt_', 'li_', '_tw');
+      withdrawnKeys.push('_gcl_', 'li_hem');
+    }
+    for (const storage of ['localStorage', 'sessionStorage']) {
       try {
-        localStorage.removeItem('li_hem');
+        const keys = Object.keys(window[storage]);
+        for (const key of keys) {
+          if (withdrawnKeys.some((prefix) => key.startsWith(prefix))) window[storage].removeItem(key);
+        }
       } catch {}
     }
     for (const pair of document.cookie.split('; ')) {
