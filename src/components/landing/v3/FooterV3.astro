@@ -147,6 +147,8 @@ const columns = [
           <a href="https://github.com/rtk-ai/rtk/blob/master/LICENSE" target="_blank" rel="noopener">{t('footer.license', lang)}</a>
           <a href="https://github.com/rtk-ai/rtk/blob/master/CONTRIBUTING.md" target="_blank" rel="noopener">{t('footer.contributing', lang)}</a>
           <button type="button" class="lp3-footer-consent" id="lp3-cookie-prefs">{t('footer.cookie_prefs', lang)}</button>
+          <button type="button" class="lp3-footer-consent" id="lp3-privacy-choices">Your Privacy Choices</button>
+          <span id="lp3-ads-off" hidden>Advertising cookies are off</span>
           </div>
         </details>
       </div>
@@ -187,7 +189,22 @@ const columns = [
 </footer>
 
 <script>
+  type ConsentWindow = Window & {
+    rtkConsentReset?: () => void
+    rtkOptOutAds?: () => void
+    rtkVisitor?: () => { consent: { ads: boolean } | null }
+  }
+  const w = window as ConsentWindow
   document.getElementById('lp3-cookie-prefs')?.addEventListener('click', () => {
-    ;(window as unknown as { rtkConsentReset?: () => void }).rtkConsentReset?.()
+    w.rtkConsentReset?.()
   })
+  document.getElementById('lp3-privacy-choices')?.addEventListener('click', () => {
+    w.rtkOptOutAds?.()
+  })
+  const adsOff = document.getElementById('lp3-ads-off')
+  const readAdsOff = () => {
+    if (adsOff) adsOff.hidden = w.rtkVisitor?.()?.consent?.ads !== false
+  }
+  readAdsOff()
+  document.addEventListener('rtk:consent', readAdsOff)
 </script>

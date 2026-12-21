@@ -1,21 +1,15 @@
-export const CONSENT_KEY = 'rtk-consent'
-export const CONSENT_EVENT = 'rtk-consent-change'
-export const TRACK_EVENT = 'rtk-track'
-export const DEFAULT_HOST = 'https://eu.i.posthog.com'
-export const PROD_HOSTNAME = 'www.rtk-ai.app'
+import { analyticsConsent, flush, type PostHogLike } from './track.ts'
 
-export interface PostHogLike {
-  init(key: string, options: Record<string, unknown>): unknown
-  register(properties: Record<string, unknown>): void
-  capture(event: string, properties?: Record<string, unknown>, options?: Record<string, unknown>): unknown
-  opt_in_capturing(options?: { captureProperties?: Record<string, unknown> }): void
-  has_opted_in_capturing(): boolean
-  opt_out_capturing(): void
-}
+export const CONSENT_EVENT = 'rtk:consent'
+export const DEFAULT_HOST = 'https://eu.i.posthog.com'
+export const DEFAULT_UI_HOST = 'https://eu.posthog.com'
+export const PROD_HOSTNAME = 'www.rtk-ai.app'
 
 export interface TrackerEnv {
   key?: string
   host?: string
+  uiHost?: string
+  cookieless?: boolean
   win: any
   doc: any
   load: () => Promise<PostHogLike>
@@ -30,12 +24,15 @@ export function withProperties(fixed: Record<string, unknown>) {
   }
 }
 
-export function buildConfig(host: string) {
+export function buildConfig(options: { host?: string; uiHost?: string; cookieless?: boolean } = {}) {
   return {
-    api_host: host,
+    api_host: options.host || DEFAULT_HOST,
+    ui_host: options.uiHost || DEFAULT_UI_HOST,
     defaults: '2026-08-30',
-    cookieless_mode: 'on_reject',
+    ...(options.cookieless ? { cookieless_mode: 'on_reject' } : {}),
     opt_out_capturing_by_default: true,
+    opt_out_capturing_persistence_type: 'cookie',
+    opt_out_persistence_by_default: true,
     autocapture: false,
     capture_pageview: true,
     capture_pageleave: 'if_capture_pageview',
@@ -56,91 +53,35 @@ export function environmentFor(hostname: string): 'prod' | 'nonprod' {
   return hostname === PROD_HOSTNAME ? 'prod' : 'nonprod'
 }
 
-export function storedConsent(win: any): string | null {
-  try {
-    return win.localStorage.getItem(CONSENT_KEY)
-  } catch {
-    return null
-  }
-}
-
-export function applyConsent(ph: PostHogLike, value: unknown, properties: Record<string, unknown> = {}) {
-  try {
-    if (value === 'granted') {
-      if (!ph.has_opted_in_capturing()) ph.opt_in_capturing({ captureProperties: properties })
-    }
-    else ph.opt_out_capturing()
-  } catch {}
-}
-
-function handoffPayload(target: any) {
-  const a = target && typeof target.closest === 'function' ? target.closest('a[href]') : null
-  if (!a) return null
-  try {
-    const url = new URL(a.getAttribute('href') ?? a.href)
-    const from = url.searchParams.get('rtk_from')
-    if (url.hostname !== 'pro.rtk-ai.app' || !from || !from.startsWith('oss-')) return null
-    return { event: 'pro_handoff_click', properties: { placement: from.slice(4) }, beacon: true }
-  } catch {
-    return null
-  }
-}
-
-export function clickPayload(target: any): { event: string; properties: Record<string, string>; beacon: boolean } | null {
-  const el = target && typeof target.closest === 'function' ? target.closest('[data-ph-event]') : null
-  if (!el) return handoffPayload(target)
-  const data = el.dataset ?? {}
-  const event = data.phEvent
-  if (!event) return null
-  const properties: Record<string, string> = {}
-  if (data.phPlacement) properties.placement = data.phPlacement
-  if (data.phMethod) properties.method = data.phMethod
-  const beacon = typeof el.tagName === 'string' && el.tagName.toUpperCase() === 'A'
-  return { event, properties, beacon }
-}
-
 export async function startTracking(env: TrackerEnv): Promise<boolean> {
   if (!env.key) return false
   const win = env.win
-  let ph: PostHogLike | null = null
-  let latest: unknown
-  let changed = false
   const superProperties = {
     surface: 'oss',
     environment: environmentFor(win.location?.hostname ?? ''),
     schema_version: 1,
   }
-  win.addEventListener(CONSENT_EVENT, (e: any) => {
-    latest = e?.detail
-    changed = true
-    if (ph) applyConsent(ph, latest, superProperties)
-  })
   try {
     const instance = await env.load()
-    const config = {
-      ...buildConfig(env.host || DEFAULT_HOST),
+    const sync = () => {
+      try {
+        if (analyticsConsent() === true) {
+          if (!instance.has_opted_in_capturing()) instance.opt_in_capturing({ captureProperties: superProperties })
+        }
+        else instance.opt_out_capturing()
+      } catch {}
+      flush()
+    }
+    instance.init(env.key, {
+      ...buildConfig(env),
       before_send: withProperties(superProperties),
       loaded: (loaded: PostHogLike) => {
         loaded.register(superProperties)
-        if (changed) applyConsent(loaded, latest, superProperties)
-        else if (storedConsent(win) === 'granted') applyConsent(loaded, 'granted', superProperties)
+        ;(globalThis as any).__rtkPosthog = loaded
+        sync()
       },
-    }
-    instance.init(env.key, config)
-    ph = instance
-    win.addEventListener(TRACK_EVENT, (e: any) => {
-      const d = e?.detail
-      if (d && typeof d.event === 'string') {
-        try { instance.capture(d.event, d.properties ?? {}) } catch {}
-      }
     })
-    env.doc.addEventListener('click', (e: any) => {
-      const p = clickPayload(e?.target)
-      if (!p) return
-      try {
-        instance.capture(p.event, p.properties, p.beacon ? { transport: 'sendBeacon' } : undefined)
-      } catch {}
-    }, true)
+    env.doc.addEventListener(CONSENT_EVENT, sync)
     return true
   } catch {
     return false

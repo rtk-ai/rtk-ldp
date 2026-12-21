@@ -3,6 +3,7 @@ import IconGitHub from '../ui/icons/IconGitHub.astro'
 import IconDiscord from '../ui/icons/IconDiscord.astro'
 import IconKofi from '../ui/icons/IconKofi.astro'
 import IconStar from '../ui/icons/IconStar.astro'
+import { PRO_URL } from '../../lib/handoff'
 
 const currentYear = new Date().getFullYear()
 
@@ -101,7 +102,7 @@ try {
         <h3 class="footer-col-title">Products</h3>
         <ul class="footer-col-links">
           <li>
-            <a href="https://pro.rtk-ai.app" class="footer-link-product">
+            <a href={PRO_URL} class="footer-link-product">
               <span class="footer-product-dot footer-product-dot--pro"></span>
               RTK Pro
             </a>
@@ -115,6 +116,7 @@ try {
           <li><a href="https://github.com/rtk-ai/rtk/blob/master/LICENSE" target="_blank" rel="noopener">Apache 2.0 License</a></li>
           <li><a href="https://github.com/rtk-ai/rtk/blob/master/CONTRIBUTING.md" target="_blank" rel="noopener">Contributing</a></li>
           <li><a href="#" onclick="window.rtkConsentReset(); return false;">Cookie preferences</a></li>
+          <li><a href="#" onclick="window.rtkOptOutAds(); return false;">Your Privacy Choices</a></li>
         </ul>
       </div>
 

@@ -1,26 +1,47 @@
-import { test } from 'node:test'
+import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import vm from 'node:vm'
-import { proUrl } from '../src/lib/handoff.ts'
-import { startTracking, clickPayload, buildConfig, environmentFor } from '../src/scripts/posthog.ts'
+import { createHash } from 'node:crypto'
+import { proUrl, PRO_URL } from '../src/lib/handoff.ts'
+import { startTracking, buildConfig, environmentFor } from '../src/scripts/posthog.ts'
+import { clickPayloads, startClickTracking } from '../src/scripts/clicks.ts'
+import { track } from '../src/scripts/track.ts'
+import { tagConfig, tagScript, SITE_GA_ID } from '../src/lib/tag-config.ts'
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
 
-test('proUrl adds rtk_from and keeps the path', () => {
+function setConsent(value) {
+  if (value === undefined) delete globalThis.rtkVisitor
+  else globalThis.rtkVisitor = () => ({ consent: value === null ? null : { analytics: value, ads: false, by: 'user', at: 1 }, attribution: null })
+}
+
+beforeEach(() => {
+  delete globalThis.__rtkPosthog
+  delete globalThis.__rtkPosthogQueue
+  delete globalThis.rtkTrack
+  setConsent(undefined)
+})
+
+test('proUrl adds rtk_from and keeps the path, on the configured Pro site', () => {
+  assert.equal(PRO_URL, 'https://pro.rtk-ai.app')
   assert.equal(proUrl('footer'), 'https://pro.rtk-ai.app/?rtk_from=oss-footer')
   assert.equal(proUrl('careers', '/careers'), 'https://pro.rtk-ai.app/careers?rtk_from=oss-careers')
   assert.equal(proUrl('black-friday-bar', '/pricing'), 'https://pro.rtk-ai.app/pricing?rtk_from=oss-black-friday-bar')
+  assert.equal(proUrl('nav-product', '/', 'https://pro.preprod.rtk-ai.app'), 'https://pro.preprod.rtk-ai.app/?rtk_from=oss-nav-product')
 })
 
-test('every live Pro link carries rtk_from', () => {
+test('every Pro link in the components goes through PUBLIC_PRO_URL', () => {
   const v3 = 'src/components/landing/v3/'
   const checks = [
     [v3 + 'NavV3.astro', ["proUrl('promo-bar')", "proUrl('nav-product')", "proUrl('nav-mobile')", 'BLACK_FRIDAY_HREF']],
     [v3 + 'ProCta.astro', ["proUrl('pro-cta')"]],
     [v3 + 'FooterV3.astro', ["proUrl('footer')", "proUrl('careers', '/careers')"]],
     ['src/data/promo.ts', ["proUrl('black-friday-bar', '/pricing')"]],
-    ['astro.config.mjs', ["'https://pro.rtk-ai.app/?rtk_from=oss-cloud-redirect'"]],
+    ['astro.config.mjs', ['process.env.PUBLIC_PRO_URL', '`${PRO_URL}/?rtk_from=oss-cloud-redirect`']],
+    ['src/components/global/SiteHeader.astro', ['href={PRO_URL}']],
+    ['src/components/global/SiteFooter.astro', ['href={PRO_URL}']],
+    ['src/components/landing/Hero.astro', ['href={PRO_URL}']],
+    ['src/components/landing/ProCta.astro', ['href={PRO_URL}']],
   ]
   for (const [file, needles] of checks) {
     const src = read(file)
@@ -50,63 +71,51 @@ test('Pro anchors in the V3 components are tracked', () => {
   }
 })
 
-function runConsentScript(stored) {
-  const src = read('src/components/global/GoogleTag.astro')
-  const code = src.split('<script is:inline>')[1].split('</script>')[0]
-  const store = new Map(stored ? [['rtk-consent', stored]] : [])
-  const events = []
-  const buttons = {}
-  const mkEl = () => {
-    const el = { children: [], className: '', attrs: {}, listeners: {} }
-    el.setAttribute = (k, v) => { el.attrs[k] = v }
-    el.appendChild = (c) => { el.children.push(c) }
-    el.addEventListener = (n, f) => { el.listeners[n] = f }
-    el.remove = () => {}
-    return el
+test('head.js is inlined in <head> on site and docs pages, and the old banner is gone', () => {
+  const tags = read('src/components/global/ConsentTags.astro')
+  assert.ok(tags.includes("import head from '../../scripts/head.js?raw'"))
+  assert.ok(tags.includes('<script is:inline set:html={script} />'))
+  for (const cls of ['.consent-banner', '.consent-accept', '.consent-decline', '.consent-options', '.consent-banner > div[hidden]']) assert.ok(tags.includes(cls), cls)
+  for (const f of ['src/layouts/Layout.astro', 'src/components/starlight/Head.astro']) {
+    const src = read(f)
+    assert.ok(src.includes('<ConsentTags />'), f)
+    assert.ok(!src.includes('GoogleTag'), f)
   }
-  const document = {
-    body: { appendChild() {} },
-    head: { appendChild() {} },
-    getElementById: () => null,
-    createElement: () => new Proxy(mkEl(), {
-      set(t, k, v) {
-        t[k] = v
-        if (k === 'className' && /consent-(accept|decline)/.test(v)) buttons[v.replace('consent-', '')] = t
-        return true
-      },
-    }),
-    addEventListener() {},
+  for (const f of ['src/scripts/posthog.ts', 'src/scripts/copy.ts', 'src/scripts/clicks.ts', 'src/scripts/track.ts', 'src/scripts/search.ts']) {
+    assert.doesNotMatch(read(f), /rtk-consent-change|'rtk-track'|'rtk-consent'|gtag/, f)
   }
-  const window = {
-    localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) },
-    dispatchEvent: (e) => { events.push(e.detail); return true },
-    addEventListener() {},
-  }
-  class CustomEvent { constructor(type, init) { this.type = type; this.detail = init?.detail } }
-  const globals = Object.assign(window, { document, CustomEvent })
-  globals.window = globals
-  const ctx = vm.createContext(globals)
-  vm.runInContext(code, ctx)
-  return { window, events, buttons, store }
-}
-
-test('consent script dispatches rtk-consent-change on accept, decline and reset', () => {
-  const a = runConsentScript(null)
-  a.buttons.accept.listeners.click()
-  assert.deepEqual(a.events, ['granted'])
-  assert.equal(a.store.get('rtk-consent'), 'granted')
-  const d = runConsentScript(null)
-  d.buttons.decline.listeners.click()
-  assert.deepEqual(d.events, ['denied'])
-  const r = runConsentScript('granted')
-  r.window.rtkConsentReset()
-  assert.deepEqual(r.events, [null])
-  assert.equal(r.store.has('rtk-consent'), false)
 })
 
-function stubEnv({ key = 'phc_test', stored = null, hostname = 'www.rtk-ai.app', optedIn = false } = {}) {
+test('the tag configuration comes from the build settings; a missing ID stays empty', () => {
+  const empty = tagConfig({}, 'https://pro.rtk-ai.app')
+  assert.equal(empty.site, 'www')
+  assert.equal(empty.privacyUrl, 'https://pro.rtk-ai.app/privacy')
+  assert.equal(empty.gaSite, SITE_GA_ID)
+  for (const key of ['api', 'cookieDomain', 'gaShared', 'googleAds', 'linkedinPartnerId', 'redditPixelId', 'xPixelId']) assert.equal(empty[key], '', key)
+  const full = tagConfig({ PUBLIC_COOKIE_DOMAIN: '.preprod.rtk-ai.app', PUBLIC_LINKEDIN_CONVERSIONS: 'install_copy:11,x:y', PUBLIC_X_EVENTS: 'install_copy:tw-a' }, 'https://pro.preprod.rtk-ai.app')
+  assert.equal(full.cookieDomain, '.preprod.rtk-ai.app')
+  assert.equal(full.privacyUrl, 'https://pro.preprod.rtk-ai.app/privacy')
+  assert.deepEqual(full.linkedinConversions, { install_copy: 11 })
+  assert.deepEqual(full.xEvents, { install_copy: 'tw-a' })
+  const script = tagScript({ ...empty, api: '</script>' }, 'x')
+  assert.ok(!script.includes('</script>'))
+})
+
+test('head.js is byte-identical to the Pro copy when both repos sit side by side', (t) => {
+  const pro = new URL('../../../RTK-PRO/rtk-cloud-ldp-posthog-funnel/tracking/head.js', import.meta.url)
+  let other
+  try {
+    other = readFileSync(pro)
+  } catch {
+    t.skip('Pro repo not next to this one')
+    return
+  }
+  const sha = (b) => createHash('sha256').update(b).digest('hex')
+  assert.equal(sha(read('src/scripts/head.js')), sha(other))
+})
+
+function stubEnv({ key = 'phc_test', hostname = 'www.rtk-ai.app', optedIn = false } = {}) {
   const calls = []
-  const winListeners = {}
   const docListeners = {}
   const state = { optedIn }
   const ph = {
@@ -117,16 +126,11 @@ function stubEnv({ key = 'phc_test', stored = null, hostname = 'www.rtk-ai.app',
     opt_out_capturing() { calls.push(['opt_out']); state.optedIn = false },
     has_opted_in_capturing() { return state.optedIn },
   }
-  const win = {
-    location: { hostname },
-    localStorage: { getItem: () => stored },
-    addEventListener: (n, f) => { winListeners[n] = f },
-  }
-  const docCapture = {}
-  const doc = { addEventListener: (n, f, capture) => { docListeners[n] = f; docCapture[n] = capture } }
+  const win = { location: { hostname } }
+  const doc = { addEventListener: (n, f) => { docListeners[n] = f } }
   let loads = 0
-  const env = { key, host: 'https://eu.i.posthog.com', win, doc, load: async () => { loads++; return ph } }
-  return { env, calls, winListeners, docListeners, docCapture, loads: () => loads }
+  const env = { key, win, doc, load: async () => { loads++; return ph } }
+  return { env, calls, docListeners, loads: () => loads }
 }
 
 test('nothing initialises without a key', async () => {
@@ -134,101 +138,161 @@ test('nothing initialises without a key', async () => {
   assert.equal(await startTracking(s.env), false)
   assert.equal(s.loads(), 0)
   assert.equal(s.calls.length, 0)
-  assert.deepEqual(Object.keys(s.winListeners), [])
   assert.deepEqual(Object.keys(s.docListeners), [])
 })
 
-test('init uses the contract options and super properties', async () => {
-  const s = stubEnv({ stored: 'granted' })
-  assert.equal(await startTracking(s.env), true)
-  const o = s.calls.find((c) => c[0] === 'init')[2]
-  for (const [k, v] of Object.entries(buildConfig('https://eu.i.posthog.com'))) assert.deepEqual(o[k], v, k)
-  assert.equal(o.cookieless_mode, 'on_reject')
+test('the options follow the contract: opted out by default in a cookie, no autocapture, heatmaps or replay', async () => {
+  const o = buildConfig()
+  assert.equal(o.api_host, 'https://eu.i.posthog.com')
+  assert.equal(o.ui_host, 'https://eu.posthog.com')
   assert.equal(o.opt_out_capturing_by_default, true)
+  assert.equal(o.opt_out_capturing_persistence_type, 'cookie')
+  assert.equal(o.opt_out_persistence_by_default, true)
   assert.equal(o.autocapture, false)
-  assert.equal(o.capture_pageleave, 'if_capture_pageview')
-  assert.equal(o.defaults, '2026-08-30')
+  assert.equal(o.enable_heatmaps, false)
+  assert.equal(o.disable_session_recording, true)
+  assert.equal(o.capture_pageview, true)
+  assert.equal('cookieless_mode' in o, false)
+  assert.equal(buildConfig({ cookieless: true }).cookieless_mode, 'on_reject')
+  assert.equal(buildConfig({ host: 'https://e.rtk-ai.app' }).api_host, 'https://e.rtk-ai.app')
+  const s = stubEnv()
+  s.env.uiHost = 'https://eu.posthog.com'
+  assert.equal(await startTracking(s.env), true)
+  const init = s.calls.find((c) => c[0] === 'init')[2]
+  assert.equal(init.ui_host, 'https://eu.posthog.com')
   assert.deepEqual(s.calls.find((c) => c[0] === 'register')[1], { surface: 'oss', environment: 'prod', schema_version: 1 })
-  const optIns = s.calls.filter((c) => c[0] === 'opt_in')
-  assert.equal(optIns.length, 1)
-  assert.deepEqual(optIns[0][1], { captureProperties: { surface: 'oss', environment: 'prod', schema_version: 1 } })
-  assert.equal(environmentFor('localhost'), 'nonprod')
+  assert.equal(environmentFor('www.preprod.rtk-ai.app'), 'nonprod')
+  const sent = init.before_send({ event: 'github_click', properties: { placement: 'hero' } })
+  assert.deepEqual(sent.properties, { placement: 'hero', surface: 'oss', environment: 'prod', schema_version: 1 })
+  assert.equal(init.before_send(null), null)
 })
 
-test('every event leaving the browser carries the fixed properties, even once the SDK has dropped registered ones', async () => {
+test('rtk:consent drives opt in and out; no choice means opted out', async () => {
+  setConsent(null)
   const s = stubEnv()
   await startTracking(s.env)
-  const beforeSend = s.calls.find((c) => c[0] === 'init')[2].before_send
-  const sent = beforeSend({ event: 'github_click', properties: { placement: 'nav-community' } })
-  assert.deepEqual(sent.properties, { placement: 'nav-community', surface: 'oss', environment: 'prod', schema_version: 1 })
-  assert.deepEqual(beforeSend({ event: '$pageleave' }).properties, { surface: 'oss', environment: 'prod', schema_version: 1 })
-  assert.equal(beforeSend(null), null)
+  assert.ok(s.docListeners['rtk:consent'])
+  setConsent(true)
+  s.docListeners['rtk:consent']()
+  s.docListeners['rtk:consent']()
+  setConsent(false)
+  s.docListeners['rtk:consent']()
+  assert.deepEqual(s.calls.filter((c) => c[0].startsWith('opt')).map((c) => c[0]), ['opt_out', 'opt_in', 'opt_out'])
+  assert.deepEqual(s.calls.find((c) => c[0] === 'opt_in')[1], { captureProperties: { surface: 'oss', environment: 'prod', schema_version: 1 } })
 })
 
-test('clicks are read in the capture phase, before a button can replace the clicked icon', async () => {
+test('events wait for the choice, are sent after analytics consent and dropped after a refusal', async () => {
+  setConsent(null)
+  for (let i = 0; i < 25; i++) track('github_click', { n: i })
   const s = stubEnv()
   await startTracking(s.env)
-  assert.equal(s.docCapture.click, true)
+  assert.equal(s.calls.some((c) => c[0] === 'capture'), false)
+  setConsent(true)
+  s.docListeners['rtk:consent']()
+  assert.equal(s.calls.filter((c) => c[0] === 'capture').length, 20)
+  track('install_copy', { command: 'brew install rtk' })
+  assert.deepEqual(s.calls.at(-1).slice(1, 3), ['install_copy', { command: 'brew install rtk' }])
+  setConsent(false)
+  s.docListeners['rtk:consent']()
+  track('github_click')
+  assert.notEqual(s.calls.at(-1)[1], 'github_click')
 })
 
-test('consent events drive opt in and out', async () => {
+test('track feeds rtkTrack and PostHog with the same name and params, and never throws', async () => {
+  setConsent(true)
   const s = stubEnv()
   await startTracking(s.env)
-  assert.ok(!s.calls.some((c) => c[0] === 'opt_in'))
-  const fire = (detail) => s.winListeners['rtk-consent-change']({ detail })
-  fire('granted')
-  fire('denied')
-  fire(null)
-  assert.deepEqual(s.calls.filter((c) => c[0].startsWith('opt')).map((c) => c[0]), ['opt_in', 'opt_out', 'opt_out'])
+  const tags = []
+  globalThis.rtkTrack = (...a) => { tags.push(a); return Promise.resolve() }
+  track('outbound_click', { host: 'discord.gg', placement: 'nav' }, { transport: 'sendBeacon' })
+  assert.deepEqual(tags, [['outbound_click', { host: 'discord.gg', placement: 'nav' }]])
+  assert.deepEqual(s.calls.at(-1).slice(1), ['outbound_click', { host: 'discord.gg', placement: 'nav' }, { transport: 'sendBeacon' }])
+  globalThis.rtkTrack = () => { throw new Error('blocked') }
+  assert.doesNotThrow(() => track('x'))
+  globalThis.rtkTrack = () => Promise.reject(new Error('blocked'))
+  assert.doesNotThrow(() => track('x'))
+  await new Promise((r) => setTimeout(r, 0))
 })
 
-test('an already opted-in visitor never triggers opt_in_capturing', async () => {
-  const s = stubEnv({ stored: 'granted', optedIn: true })
-  await startTracking(s.env)
-  assert.equal(s.calls.filter((c) => c[0] === 'opt_in').length, 0)
-  s.winListeners['rtk-consent-change']({ detail: 'granted' })
-  s.winListeners['rtk-consent-change']({ detail: 'granted' })
-  assert.equal(s.calls.filter((c) => c[0] === 'opt_in').length, 0)
-})
-
-const el = (tag, dataset) => {
-  const node = { tagName: tag, dataset, closest: (sel) => (sel === '[data-ph-event]' && dataset.phEvent ? node : null) }
-  return node
+function node(tag, { dataset = {}, attrs = {}, parents = [], id } = {}) {
+  const n = { tagName: tag, dataset, id, getAttribute: (k) => attrs[k] ?? null, href: attrs.href, matches: () => false }
+  const chain = [n, ...parents]
+  n.closest = (sel) => chain.find((c) => sel.split(',').some((s) => c.matches(s.trim()))) ?? null
+  n.matches = (sel) => {
+    if (sel === 'a[href]') return tag === 'A' && 'href' in attrs
+    if (sel === '[data-ph-event]') return !!dataset.phEvent
+    if (sel === '[data-ph-placement]') return !!dataset.phPlacement
+    if (sel.startsWith('.')) return (attrs.class ?? '').split(' ').includes(sel.slice(1))
+    if (sel === 'section[id]') return tag === 'SECTION' && !!id
+    return sel.toUpperCase() === tag
+  }
+  return n
 }
+const env = { base: 'https://www.rtk-ai.app/docs/', lang: 'en' }
 
-test('delegated listener captures event and properties', async () => {
-  const s = stubEnv()
-  await startTracking(s.env)
-  const click = s.docListeners.click
-  click({ target: el('A', { phEvent: 'pro_handoff_click', phPlacement: 'footer' }) })
-  click({ target: el('BUTTON', { phEvent: 'install_copy', phMethod: 'brew_upgrade' }) })
-  click({ target: el('A', { phEvent: 'github_click', phPlacement: 'hero' }) })
-  click({ target: { closest: () => null } })
-  const caps = s.calls.filter((c) => c[0] === 'capture')
-  assert.equal(caps.length, 3)
-  assert.deepEqual(caps[0].slice(1), ['pro_handoff_click', { placement: 'footer' }, { transport: 'sendBeacon' }])
-  assert.deepEqual(caps[1].slice(1), ['install_copy', { method: 'brew_upgrade' }, undefined])
-  assert.deepEqual(caps[2].slice(1), ['github_click', { placement: 'hero' }, { transport: 'sendBeacon' }])
+test('install copy buttons send install_copy with the command from data-copy, keeping method', () => {
+  const brew = node('BUTTON', { dataset: { copy: 'brew install rtk-ai/tap/rtk', phEvent: 'install_copy', phMethod: 'brew' }, attrs: { class: 'lp3-copy-btn' } })
+  assert.deepEqual(clickPayloads(brew, env), [{ event: 'install_copy', properties: { command: 'brew install rtk-ai/tap/rtk', method: 'brew' } }])
+  const agent = node('BUTTON', { dataset: { copy: 'rtk init -g' }, attrs: { class: 'lp3-copy-btn' } })
+  assert.deepEqual(clickPayloads(agent, env), [{ event: 'install_copy', properties: { command: 'rtk init -g' } }])
+  const icon = node('svg', { parents: [agent] })
+  assert.deepEqual(clickPayloads(icon, env)[0].properties, { command: 'rtk init -g' })
 })
 
-test('plain Pro links with rtk_from are captured as handoff clicks', () => {
-  const a = { getAttribute: () => 'https://pro.rtk-ai.app/?rtk_from=oss-blog-x' }
-  const target = { closest: (sel) => (sel === 'a[href]' ? a : null) }
-  assert.deepEqual(clickPayload(target), { event: 'pro_handoff_click', properties: { placement: 'blog-x' }, beacon: true })
-  const other = { closest: (sel) => (sel === 'a[href]' ? { getAttribute: () => 'https://example.com/?rtk_from=oss-x' } : null) }
-  assert.equal(clickPayload(other), null)
+test('tagged links keep their event; plain Pro links with rtk_from are hand-offs', () => {
+  const gh = node('A', { dataset: { phEvent: 'github_click', phPlacement: 'hero' }, attrs: { href: 'https://github.com/rtk-ai/rtk' } })
+  assert.deepEqual(clickPayloads(gh, env), [{ event: 'github_click', properties: { placement: 'hero' }, options: { transport: 'sendBeacon' } }])
+  const blog = node('A', { attrs: { href: 'https://pro.rtk-ai.app/?rtk_from=oss-blog-x' } })
+  assert.deepEqual(clickPayloads(blog, env), [{ event: 'pro_handoff_click', properties: { placement: 'blog-x' }, options: { transport: 'sendBeacon' } }])
 })
 
-test('rtk-track events are forwarded', async () => {
-  const s = stubEnv()
-  await startTracking(s.env)
-  s.winListeners['rtk-track']({ detail: { event: 'pipeline_install_copy', properties: { id: 'p1' } } })
-  assert.deepEqual(s.calls.find((c) => c[0] === 'capture').slice(1, 3), ['pipeline_install_copy', { id: 'p1' }])
+test('outbound_click covers external links other than GitHub and Pro', () => {
+  const footer = node('FOOTER')
+  const discord = node('A', { attrs: { href: 'https://discord.gg/rtk' }, parents: [footer] })
+  assert.deepEqual(clickPayloads(discord, env), [{ event: 'outbound_click', properties: { host: 'discord.gg', placement: 'footer' }, options: { transport: 'sendBeacon' } }])
+  const section = node('SECTION', { id: 'install' })
+  const astro = node('A', { attrs: { href: 'https://astro.build' }, parents: [section] })
+  assert.deepEqual(clickPayloads(astro, env)[0].properties, { host: 'astro.build', placement: 'install' })
+  const tagged = node('DIV', { dataset: { phPlacement: 'final-cta' } })
+  const bsky = node('A', { attrs: { href: 'https://bsky.app/intent/compose' }, parents: [tagged] })
+  assert.deepEqual(clickPayloads(bsky, env)[0].properties, { host: 'bsky.app', placement: 'final-cta' })
+  for (const href of ['https://github.com/rtk-ai/rtk/releases', 'https://gist.github.com/x', 'https://pro.rtk-ai.app/pricing', '/docs/', 'https://www.rtk-ai.app/blog/', 'mailto:hi@rtk-ai.app', '#top']) {
+    assert.deepEqual(clickPayloads(node('A', { attrs: { href } }), env), [], href)
+  }
 })
 
-test('install buttons and pipeline mirror are wired in sources', () => {
-  const install = read('src/components/landing/v3/InstallV3.astro')
-  for (const m of ['curl', 'brew', 'brew_upgrade']) assert.ok(install.includes(`data-ph-method="${m}"`))
+test('language_switch reports the old and new language from the menus', () => {
+  const menu = node('DIV', { attrs: { class: 'lp3-menu-panel is-lang' } })
+  const fr = node('A', { attrs: { href: '/fr/', hreflang: 'fr' }, parents: [menu] })
+  assert.deepEqual(clickPayloads(fr, env), [{ event: 'language_switch', properties: { from: 'en', to: 'fr' }, options: { transport: 'sendBeacon' } }])
+  const drawer = node('DIV', { attrs: { class: 'lp3-drawer-lang' } })
+  const en = node('A', { attrs: { href: '/', hreflang: 'en' }, parents: [drawer] })
+  assert.deepEqual(clickPayloads(en, { ...env, lang: 'ja' })[0].properties, { from: 'ja', to: 'en' })
+  assert.deepEqual(clickPayloads(en, env), [])
+})
+
+test('the click listener runs in the capture phase, without a PostHog key', () => {
+  const listeners = []
+  const doc = { location: { href: 'https://www.rtk-ai.app/' }, documentElement: { lang: 'en' }, addEventListener: (...a) => listeners.push(a) }
+  const sent = []
+  startClickTracking(doc, (...a) => sent.push(a))
+  assert.equal(listeners[0][0], 'click')
+  assert.equal(listeners[0][2], true)
+  listeners[0][1]({ target: node('BUTTON', { dataset: { copy: 'x' }, attrs: { class: 'lp3-copy-btn' } }) })
+  assert.deepEqual(sent, [['install_copy', { command: 'x' }, undefined]])
+  const boot = read('src/scripts/posthog-boot.ts')
+  assert.ok(boot.indexOf('startClickTracking(document, track)') < boot.indexOf('startTracking('))
+})
+
+test('pipeline copies, docs search and the footer links are wired', () => {
   const copy = read('src/scripts/copy.ts')
-  assert.ok(copy.includes("'pipeline_install_copy'") && copy.includes('rtk-track'))
+  assert.ok(copy.includes("if (btn.dataset.gaEvent) track(btn.dataset.gaEvent, { id: btn.dataset.gaId ?? '' })"))
+  const search = read('src/scripts/search.ts')
+  assert.ok(search.includes("track('docs_search', { query: lastQuery.slice(0, 100), results: lastCount }"))
+  const footer = read('src/components/landing/v3/FooterV3.astro')
+  assert.ok(footer.includes('id="lp3-privacy-choices"'))
+  assert.ok(footer.includes('Advertising cookies are off'))
+  assert.ok(footer.includes('w.rtkOptOutAds?.()'))
+  assert.ok(footer.includes('w.rtkConsentReset?.()'))
+  assert.ok(footer.includes("document.addEventListener('rtk:consent', readAdsOff)"))
 })

@@ -81,6 +81,20 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PUBLIC_POSTHOG_KEY: ${{ vars.PUBLIC_POSTHOG_KEY }}
           PUBLIC_POSTHOG_HOST: ${{ vars.PUBLIC_POSTHOG_HOST }}
+          PUBLIC_POSTHOG_UI_HOST: ${{ vars.PUBLIC_POSTHOG_UI_HOST }}
+          PUBLIC_POSTHOG_COOKIELESS: ${{ vars.PUBLIC_POSTHOG_COOKIELESS }}
+          PUBLIC_PRO_URL: ${{ vars.PUBLIC_PRO_URL }}
+          PUBLIC_CHECKOUT_API_URL: ${{ vars.PUBLIC_CHECKOUT_API_URL }}
+          PUBLIC_COOKIE_DOMAIN: ${{ vars.PUBLIC_COOKIE_DOMAIN }}
+          PUBLIC_GA_SITE_ID: ${{ vars.PUBLIC_GA_SITE_ID }}
+          PUBLIC_GA_SHARED_ID: ${{ vars.PUBLIC_GA_SHARED_ID }}
+          PUBLIC_GOOGLE_ADS_ID: ${{ vars.PUBLIC_GOOGLE_ADS_ID }}
+          PUBLIC_GOOGLE_ADS_SIGNUP_LABEL: ${{ vars.PUBLIC_GOOGLE_ADS_SIGNUP_LABEL }}
+          PUBLIC_LINKEDIN_PARTNER_ID: ${{ vars.PUBLIC_LINKEDIN_PARTNER_ID }}
+          PUBLIC_LINKEDIN_CONVERSIONS: ${{ vars.PUBLIC_LINKEDIN_CONVERSIONS }}
+          PUBLIC_REDDIT_PIXEL_ID: ${{ vars.PUBLIC_REDDIT_PIXEL_ID }}
+          PUBLIC_X_PIXEL_ID: ${{ vars.PUBLIC_X_PIXEL_ID }}
+          PUBLIC_X_EVENTS: ${{ vars.PUBLIC_X_EVENTS }}
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
