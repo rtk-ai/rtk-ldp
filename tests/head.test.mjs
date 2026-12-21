@@ -557,6 +557,38 @@ test('preprod cookies stay on .preprod.rtk-ai.app; other hosts get no Domain', a
   assert.equal(preview.dataLayer().find((c) => c[0] === 'config')[2].cookie_domain, undefined)
 })
 
+test('ad tags and ad conversions run only on production hosts; Analytics keeps working elsewhere', async () => {
+  for (const url of ['https://pro.preprod.rtk-ai.app/', 'https://www.preprod.rtk-ai.app/', 'https://localhost:5173/', 'https://rtk-preview.example.dev/']) {
+    const p = boot({ url, config: FULL })
+    await settle()
+    p.click('accept')
+    await settle()
+    assert.equal(p.w.rtkVisitor().consent.ads, true, url)
+    assert.deepEqual(configs(p.dataLayer()), ['G-SITE', 'G-SHARED'], url)
+    assert.deepEqual(p.scripts().filter((s) => AD_HOSTS.test(s)), ['https://www.googletagmanager.com/gtag/js?id=G-SITE'], url)
+    for (const name of ['lintrk', 'rdt', 'twq', '_linkedin_data_partner_ids']) assert.equal(p.w[name], undefined, `${name} on ${url}`)
+    await p.w.rtkTrack('install_copy', { command: 'curl' })
+    await p.w.rtkTrackSignup({ id: 'signup-1', email: 'dev@example.com', method: 'github' })
+    p.w.rtkTrackPageChange()
+    const dl = p.dataLayer()
+    assert.ok(dl.some((c) => c[0] === 'event' && c[1] === 'install_copy'), url)
+    assert.ok(dl.some((c) => c[0] === 'event' && c[1] === 'sign_up'), url)
+    assert.equal(dl.some((c) => c[1] === 'conversion' || c[1] === 'user_data'), false, url)
+    assert.equal(JSON.stringify(dl).includes('dev@example.com'), false, url)
+    for (const name of ['lintrk', 'rdt', 'twq']) assert.equal(p.w[name], undefined, `${name} after events on ${url}`)
+  }
+
+  const prod = boot({ url: 'https://pro.rtk-ai.app/', config: FULL })
+  await settle()
+  prod.click('accept')
+  await settle()
+  assert.deepEqual(configs(prod.dataLayer()), ['G-SITE', 'G-SHARED', 'AW-1'])
+  for (const host of ['licdn.com', 'redditstatic.com', 'ads-twitter.com']) assert.ok(prod.scripts().some((s) => s.includes(host)), host)
+  await prod.w.rtkTrackSignup({ id: 'signup-1', email: 'dev@example.com', method: 'github' })
+  assert.ok(prod.dataLayer().some((c) => c[0] === 'event' && c[1] === 'conversion'))
+  assert.ok(prod.w.lintrk.q.some((c) => c[0] === 'track' && c[1].conversion_id === 4))
+})
+
 test('without a configured domain the cookie domain comes from the host; a configured value wins', async () => {
   const cases = [
     ['https://www.rtk-ai.app/', '', 'rtk-ai.app'],
@@ -618,8 +650,9 @@ test('head.js removes the PostHog hand-off from the address before any tag can r
   p.w.rtkTrackPageChange()
   await p.w.rtkTrack('view_offer')
   await settle()
-  const everything = JSON.stringify([p.dataLayer(), plain(p.w.lintrk.q), plain(p.w.rdt.callQueue), plain([...p.w.twq.queue].map((a) => Array.from(a))), p.scripts()])
-  assert.ok(p.dataLayer().some((c) => c[0] === 'config' && c[2]?.page_location))
+  const everything = JSON.stringify([p.dataLayer(), p.scripts()])
+  assert.ok(p.dataLayer().some((c) => c[0] === 'event' && c[1] === 'view_offer'))
+  for (const name of ['lintrk', 'rdt', 'twq']) assert.equal(p.w[name], undefined, name)
   assert.doesNotMatch(everything, /ph_distinct_id|ph_session_id|019b4f3a/)
 
   const none = boot({ url: 'https://pro.preprod.rtk-ai.app/?rtk_from=oss-nav', before: spy })

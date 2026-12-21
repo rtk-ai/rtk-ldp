@@ -26,11 +26,13 @@
   const SITE = IS_PRO ? 'pro' : 'www';
   const GA_SITE = CONFIG.gaSite || '';
   const GA_SHARED = CONFIG.gaShared || '';
-  const GOOGLE_ADS = CONFIG.googleAds || '';
-  const GOOGLE_ADS_SIGNUP_LABEL = CONFIG.googleAdsSignupLabel || '';
-  const LINKEDIN_PARTNER_ID = CONFIG.linkedinPartnerId || '';
-  const REDDIT_PIXEL_ID = CONFIG.redditPixelId || '';
-  const X_PIXEL_ID = CONFIG.xPixelId || '';
+  const IS_AD_HOST = location.hostname.endsWith('.rtk-ai.app') && !location.hostname.endsWith('.preprod.rtk-ai.app');
+  const adId = (value) => (IS_AD_HOST && value) || '';
+  const GOOGLE_ADS = adId(CONFIG.googleAds);
+  const GOOGLE_ADS_SIGNUP_LABEL = adId(CONFIG.googleAdsSignupLabel);
+  const LINKEDIN_PARTNER_ID = adId(CONFIG.linkedinPartnerId);
+  const REDDIT_PIXEL_ID = adId(CONFIG.redditPixelId);
+  const X_PIXEL_ID = adId(CONFIG.xPixelId);
   const API = (CONFIG.api || '').replace(/\/+$/, '');
   const PRIVACY_URL = CONFIG.privacyUrl || '/privacy';
   const LINKEDIN_CONVERSIONS = CONFIG.linkedinConversions || {};
