@@ -8,6 +8,7 @@ export interface PostHogLike {
   opt_in_capturing(options?: { captureProperties?: Record<string, unknown> }): void
   has_opted_in_capturing(): boolean
   opt_out_capturing(): void
+  reset?(): void
 }
 
 type Queued = [string, Params, CaptureOptions | undefined]

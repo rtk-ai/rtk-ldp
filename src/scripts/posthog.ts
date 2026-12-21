@@ -110,7 +110,10 @@ export async function startTracking(env: TrackerEnv): Promise<boolean> {
         if (analyticsConsent() === true) {
           if (!instance.has_opted_in_capturing()) instance.opt_in_capturing({ captureProperties: superProperties })
         }
-        else instance.opt_out_capturing()
+        else {
+          if (instance.has_opted_in_capturing()) instance.reset?.()
+          instance.opt_out_capturing()
+        }
       } catch {}
       flush()
     }

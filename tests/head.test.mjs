@@ -224,6 +224,49 @@ test('withdrawing from the footer reloads the page, clears attribution and tag c
   assert.equal(p.w['ga-disable-G-SHARED'], true)
 })
 
+test('without analytics consent PostHog leaves nothing behind except its opt-out record', async () => {
+  const jar = new CookieJar()
+  const p = boot({ jar })
+  await settle()
+  p.click('accept')
+  await settle()
+  const plant = () => {
+    for (const name of ['ph_phc_x_posthog', 'ph_phc_x_posthog_cpm']) {
+      jar.setCookieSync(`${name}=v; Path=/; Domain=.rtk-ai.app`, 'https://pro.rtk-ai.app/')
+      jar.setCookieSync(`${name}=v; Path=/`, 'https://pro.rtk-ai.app/')
+    }
+    jar.setCookieSync('__ph_opt_in_out_phc_x=1; Path=/; Domain=.rtk-ai.app', 'https://pro.rtk-ai.app/')
+  }
+  plant()
+  for (const store of [p.w.localStorage, p.w.sessionStorage]) {
+    store.setItem('ph_phc_x_posthog', '{}')
+    store.setItem('ph_phc_x_window_id', 'w')
+    store.setItem('__ph_opt_in_out_phc_x', '1')
+    store.setItem('keep_me', '1')
+  }
+  p.w.rtkConsentReset()
+  p.click('reject')
+  await settle()
+  assert.equal(p.reloads.length, 1)
+  const names = jar.getCookiesSync('https://pro.rtk-ai.app/').map((c) => c.key)
+  assert.deepEqual(names.filter((n) => n.includes('ph_')), ['__ph_opt_in_out_phc_x'])
+  for (const store of [p.w.localStorage, p.w.sessionStorage]) assert.deepEqual(Object.keys(store).sort(), ['keep_me'])
+
+  plant()
+  const later = boot({ jar, storage: { ph_phc_x_posthog: '{}' } })
+  await settle()
+  assert.deepEqual(jar.getCookiesSync('https://pro.rtk-ai.app/').map((c) => c.key).filter((n) => n.includes('ph_')), ['__ph_opt_in_out_phc_x'])
+  assert.equal(later.w.localStorage.getItem('ph_phc_x_posthog'), null)
+
+  const kept = new CookieJar()
+  seed(kept, 'rtk_consent', { analytics: true, ads: false, by: 'user', at: Math.floor(Date.now() / 1000) })
+  kept.setCookieSync('ph_phc_x_posthog=v; Path=/; Domain=.rtk-ai.app', 'https://pro.rtk-ai.app/')
+  const consented = boot({ jar: kept, storage: { ph_phc_x_posthog: '{}' } })
+  await settle()
+  assert.ok(kept.getCookiesSync('https://pro.rtk-ai.app/').some((c) => c.key === 'ph_phc_x_posthog'))
+  assert.equal(consented.w.localStorage.getItem('ph_phc_x_posthog'), '{}')
+})
+
 test('a choice made in another tab is adopted when the visitor comes back', async () => {
   const jar = new CookieJar()
   const p = boot({ jar })

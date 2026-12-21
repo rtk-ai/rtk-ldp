@@ -125,6 +125,7 @@ function stubEnv({ key = 'phc_test', hostname = 'www.rtk-ai.app', optedIn = fals
     opt_in_capturing(options) { calls.push(['opt_in', options]); state.optedIn = true },
     opt_out_capturing() { calls.push(['opt_out']); state.optedIn = false },
     has_opted_in_capturing() { return state.optedIn },
+    reset() { calls.push(['reset']) },
   }
   const win = { location: { hostname } }
   const doc = { addEventListener: (n, f) => { docListeners[n] = f } }
@@ -226,6 +227,20 @@ test('rtk:consent drives opt in and out; no choice means opted out', async () =>
   s.docListeners['rtk:consent']()
   assert.deepEqual(s.calls.filter((c) => c[0].startsWith('opt')).map((c) => c[0]), ['opt_out', 'opt_in', 'opt_out'])
   assert.deepEqual(s.calls.find((c) => c[0] === 'opt_in')[1], { captureProperties: { surface: 'oss', environment: 'prod', schema_version: 1 } })
+})
+
+test('withdrawing analytics consent resets PostHog before opting out; a plain refusal does not reset', async () => {
+  setConsent(true)
+  const s = stubEnv()
+  await startTracking(s.env)
+  setConsent(false)
+  s.docListeners['rtk:consent']()
+  assert.deepEqual(s.calls.map((c) => c[0]).filter((n) => ['opt_in', 'opt_out', 'reset'].includes(n)), ['opt_in', 'reset', 'opt_out'])
+  setConsent(false)
+  const r = stubEnv()
+  await startTracking(r.env)
+  r.docListeners['rtk:consent']()
+  assert.equal(r.calls.some((c) => c[0] === 'reset'), false)
 })
 
 test('events wait for the choice, are sent after analytics consent and dropped after a refusal', async () => {
