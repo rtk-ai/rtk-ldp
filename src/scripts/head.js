@@ -60,7 +60,13 @@
   const CAMPAIGN_DAYS = 395;
   const CLICK_ID_DAYS = 90;
   const COUNTRY_TIMEOUT = 2000;
-  const DOMAIN = CONFIG.cookieDomain ? `.${String(CONFIG.cookieDomain).replace(/^\.+/, '')}` : '';
+  const DOMAIN = (() => {
+    const configured = String(CONFIG.cookieDomain || '').replace(/^\.+/, '');
+    if (configured) return `.${configured}`;
+    if (location.hostname.endsWith('.preprod.rtk-ai.app')) return '.preprod.rtk-ai.app';
+    if (location.hostname.endsWith('.rtk-ai.app')) return '.rtk-ai.app';
+    return '';
+  })();
   const HAS_DOMAIN = DOMAIN !== '' && location.hostname.endsWith(DOMAIN);
   const COOKIE_DOMAIN = HAS_DOMAIN ? `; Domain=${DOMAIN}` : '';
 

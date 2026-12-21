@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { proUrl, PRO_URL } from '../src/lib/handoff.ts'
-import { startTracking, buildConfig, environmentFor } from '../src/scripts/posthog.ts'
+import { startTracking, buildConfig, environmentFor, cookieDomainFor, crossSubdomainFor, stripOAuthParams } from '../src/scripts/posthog.ts'
 import { clickPayloads, startClickTracking } from '../src/scripts/clicks.ts'
 import { track } from '../src/scripts/track.ts'
 import { tagConfig, tagScript, SITE_GA_ID } from '../src/lib/tag-config.ts'
@@ -167,6 +167,53 @@ test('the options follow the contract: opted out by default in a cookie, no auto
   assert.equal(init.before_send(null), null)
 })
 
+test('the PostHog cookie domain follows the same rule as head.js', async () => {
+  assert.equal(cookieDomainFor('www.rtk-ai.app'), '.rtk-ai.app')
+  assert.equal(cookieDomainFor('www.preprod.rtk-ai.app'), '.preprod.rtk-ai.app')
+  assert.equal(cookieDomainFor('localhost'), '')
+  assert.equal(cookieDomainFor('www.preprod.rtk-ai.app', '.rtk-ai.app'), '.rtk-ai.app')
+  assert.equal(crossSubdomainFor('www.rtk-ai.app'), true)
+  assert.equal(crossSubdomainFor('www.preprod.rtk-ai.app'), false, 'PostHog would pick .rtk-ai.app on preprod')
+  assert.equal(crossSubdomainFor('localhost'), false)
+  assert.equal(crossSubdomainFor('www.preprod.rtk-ai.app', 'rtk-ai.app'), true)
+  assert.equal(crossSubdomainFor('www.rtk-ai.app', '.preprod.rtk-ai.app'), false)
+  for (const [hostname, expected] of [['www.rtk-ai.app', true], ['www.preprod.rtk-ai.app', false], ['localhost', false]]) {
+    const s = stubEnv({ hostname })
+    await startTracking(s.env)
+    assert.equal(s.calls.find((c) => c[0] === 'init')[2].cross_subdomain_cookie, expected, hostname)
+  }
+  const s = stubEnv({ hostname: 'www.preprod.rtk-ai.app' })
+  s.env.cookieDomain = '.rtk-ai.app'
+  await startTracking(s.env)
+  assert.equal(s.calls.find((c) => c[0] === 'init')[2].cross_subdomain_cookie, true)
+})
+
+test('OAuth code and state never leave the browser, on any event and any URL property', async () => {
+  assert.equal(stripOAuthParams('https://www.rtk-ai.app/docs/?code=abc&state=xyz'), 'https://www.rtk-ai.app/docs/')
+  assert.equal(stripOAuthParams('https://www.rtk-ai.app/x?utm_source=a&code=abc&rtk_from=x&state=s#top'), 'https://www.rtk-ai.app/x?utm_source=a&rtk_from=x#top')
+  assert.equal(stripOAuthParams('https://www.rtk-ai.app/x?promo_code=a&codes=b&state'), 'https://www.rtk-ai.app/x?promo_code=a&codes=b')
+  assert.equal(stripOAuthParams('$direct'), '$direct')
+  const s = stubEnv()
+  await startTracking(s.env)
+  const beforeSend = s.calls.find((c) => c[0] === 'init')[2].before_send
+  const url = 'https://www.rtk-ai.app/?code=secret&state=nonce&lang=fr'
+  const sent = beforeSend({
+    event: '$pageview',
+    properties: { $current_url: url, $referrer: 'https://github.com/login/oauth/authorize?state=nonce', $initial_current_url: url, $pathname: '/', $set: { $current_url: url } },
+    $set: { $current_url: url },
+    $set_once: { $initial_current_url: url, $initial_referrer: url },
+  })
+  const clean = 'https://www.rtk-ai.app/?lang=fr'
+  assert.equal(sent.properties.$current_url, clean)
+  assert.equal(sent.properties.$referrer, 'https://github.com/login/oauth/authorize')
+  assert.equal(sent.properties.$initial_current_url, clean)
+  assert.equal(sent.properties.$pathname, '/')
+  assert.equal(sent.properties.surface, 'oss')
+  assert.equal(sent.$set.$current_url, clean)
+  assert.deepEqual(sent.$set_once, { $initial_current_url: clean, $initial_referrer: clean })
+  assert.equal(/secret|nonce/.test(JSON.stringify(sent)), false)
+})
+
 test('rtk:consent drives opt in and out; no choice means opted out', async () => {
   setConsent(null)
   const s = stubEnv()
@@ -295,4 +342,11 @@ test('pipeline copies, docs search and the footer links are wired', () => {
   assert.ok(footer.includes('w.rtkOptOutAds?.()'))
   assert.ok(footer.includes('w.rtkConsentReset?.()'))
   assert.ok(footer.includes("document.addEventListener('rtk:consent', readAdsOff)"))
+})
+
+test('the docs footer has the cookie reset, Your Privacy Choices and the ads-off state', () => {
+  const footer = read('src/components/global/Footer.astro')
+  for (const n of ['id="footer-cookie-prefs"', 'id="footer-privacy-choices"', 'id="footer-ads-off" hidden', 'Advertising cookies are off', 'w.rtkConsentReset?.()', 'w.rtkOptOutAds?.()', "document.addEventListener('rtk:consent', readAdsOff)"]) {
+    assert.ok(footer.includes(n), n)
+  }
 })

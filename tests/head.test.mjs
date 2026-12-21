@@ -497,6 +497,39 @@ test('preprod cookies stay on .preprod.rtk-ai.app; other hosts get no Domain', a
   assert.equal(preview.dataLayer().find((c) => c[0] === 'config')[2].cookie_domain, undefined)
 })
 
+test('without a configured domain the cookie domain comes from the host; a configured value wins', async () => {
+  const cases = [
+    ['https://www.rtk-ai.app/', '', 'rtk-ai.app'],
+    ['https://pro.rtk-ai.app/', '', 'rtk-ai.app'],
+    ['https://www.preprod.rtk-ai.app/', '', 'preprod.rtk-ai.app'],
+    ['https://pro.preprod.rtk-ai.app/', '', 'preprod.rtk-ai.app'],
+    ['http://localhost:5173/', '', null],
+    ['https://rtk-ldp.pages.dev/', '', null],
+    ['https://pro.preprod.rtk-ai.app/', '.rtk-ai.app', 'rtk-ai.app'],
+    ['https://www.rtk-ai.app/', '.preprod.rtk-ai.app', null],
+  ]
+  for (const [url, cookieDomain, expected] of cases) {
+    const p = boot({ url, config: { ...FULL, cookieDomain } })
+    await settle()
+    p.click('accept')
+    await settle()
+    const c = p.cookie('rtk_consent')
+    if (expected) {
+      assert.equal(c.domain, expected, `${url} ${cookieDomain}`)
+      assert.equal(c.hostOnly, false, `${url} ${cookieDomain}`)
+    } else assert.equal(c.hostOnly, true, url)
+    const google = p.dataLayer().find((x) => x[0] === 'config')[2] ?? {}
+    assert.equal(google.cookie_domain, expected ?? undefined, `${url} google`)
+  }
+  const jar = new CookieJar()
+  const preprod = boot({ jar, url: 'https://www.preprod.rtk-ai.app/', config: { ...FULL, cookieDomain: '' } })
+  await settle()
+  preprod.click('accept')
+  await settle()
+  assert.ok(jar.getCookiesSync('https://pro.preprod.rtk-ai.app/').some((c) => c.key === 'rtk_consent'))
+  assert.equal(jar.getCookiesSync('https://pro.rtk-ai.app/').some((c) => c.key === 'rtk_consent'), false)
+})
+
 test('missing IDs turn each tool off; with none, only the banner and the cookies run', async () => {
   const p = boot({ config: EMPTY })
   await settle()
