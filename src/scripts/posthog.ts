@@ -36,19 +36,19 @@ export function crossSubdomainFor(hostname: string, configured = ''): boolean {
   return domain === `.${hostname.split('.').slice(-2).join('.')}`
 }
 
-export function stripOAuthParams(value: string): string {
+export function stripPrivateParams(value: string): string {
   const q = value.indexOf('?')
   if (q < 0 || !/^https?:\/\//i.test(value)) return value
   const hash = value.indexOf('#', q)
   const end = hash < 0 ? value.length : hash
   const query = value.slice(q + 1, end).split('&')
-  const kept = query.filter((p) => p && !/^(code|state)(=|$)/.test(p))
+  const kept = query.filter((p) => p && !/^(code|state|ph_distinct_id|ph_session_id)(=|$)/.test(p))
   if (kept.length === query.length) return value
   return value.slice(0, q) + (kept.length ? `?${kept.join('&')}` : '') + value.slice(end)
 }
 
 function scrub<T>(value: T, depth = 0): T {
-  if (typeof value === 'string') return stripOAuthParams(value) as T
+  if (typeof value === 'string') return stripPrivateParams(value) as T
   if (depth > 3 || !value || typeof value !== 'object') return value
   if (Array.isArray(value)) return value.map((v) => scrub(v, depth + 1)) as T
   const out: Record<string, unknown> = {}
@@ -128,4 +128,48 @@ export async function startTracking(env: TrackerEnv): Promise<boolean> {
   } catch {
     return false
   }
+}
+
+export const HANDOFF_DISTINCT_ID = 'ph_distinct_id'
+export const HANDOFF_SESSION_ID = 'ph_session_id'
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export interface HandoffSource {
+  hostname: string
+  cookieDomain?: string
+  proHost: string
+  consent: boolean | null
+  posthog?: { has_opted_in_capturing(): boolean; get_distinct_id(): string; get_session_id?(): string } | null
+}
+
+export function withPosthogIdentity(href: string, source: HandoffSource): string {
+  try {
+    if (source.consent !== true || crossSubdomainFor(source.hostname, source.cookieDomain)) return href
+    const ph = source.posthog
+    if (!ph || !ph.has_opted_in_capturing()) return href
+    const url = new URL(href)
+    if (url.hostname !== source.proHost) return href
+    const distinctId = ph.get_distinct_id()
+    if (typeof distinctId !== 'string' || !UUID.test(distinctId)) return href
+    url.searchParams.set(HANDOFF_DISTINCT_ID, distinctId)
+    const sessionId = ph.get_session_id?.()
+    if (typeof sessionId === 'string' && UUID_V7.test(sessionId)) url.searchParams.set(HANDOFF_SESSION_ID, sessionId)
+    else url.searchParams.delete(HANDOFF_SESSION_ID)
+    return url.toString()
+  } catch {
+    return href
+  }
+}
+
+export function startIdentityHandoff(doc: any, source: () => HandoffSource): void {
+  const rewrite = (e: any) => {
+    const a = e?.target?.closest?.('a[href]')
+    if (!a) return
+    const href = a.href
+    const next = withPosthogIdentity(href, source())
+    if (next !== href) a.href = next
+  }
+  doc.addEventListener('click', rewrite, true)
+  doc.addEventListener('auxclick', rewrite, true)
 }

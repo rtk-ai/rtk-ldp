@@ -1,8 +1,16 @@
-import { startTracking, DEFAULT_HOST, DEFAULT_UI_HOST } from './posthog.ts'
+import { startTracking, startIdentityHandoff, DEFAULT_HOST, DEFAULT_UI_HOST } from './posthog.ts'
 import { startClickTracking } from './clicks.ts'
-import { track } from './track.ts'
+import { track, analyticsConsent } from './track.ts'
+import { PRO_URL } from '../lib/handoff.ts'
 
 startClickTracking(document, track)
+startIdentityHandoff(document, () => ({
+  hostname: location.hostname,
+  cookieDomain: import.meta.env.PUBLIC_COOKIE_DOMAIN ?? '',
+  proHost: new URL(PRO_URL).hostname,
+  consent: analyticsConsent(),
+  posthog: (globalThis as any).__rtkPosthog ?? null,
+}))
 
 startTracking({
   key: import.meta.env.PUBLIC_POSTHOG_KEY,

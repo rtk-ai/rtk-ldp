@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { proUrl, PRO_URL } from '../src/lib/handoff.ts'
-import { startTracking, buildConfig, environmentFor, cookieDomainFor, crossSubdomainFor, stripOAuthParams } from '../src/scripts/posthog.ts'
+import { startTracking, buildConfig, environmentFor, cookieDomainFor, crossSubdomainFor, stripPrivateParams, withPosthogIdentity, startIdentityHandoff } from '../src/scripts/posthog.ts'
 import { clickPayloads, startClickTracking } from '../src/scripts/clicks.ts'
 import { track } from '../src/scripts/track.ts'
 import { tagConfig, tagScript, SITE_GA_ID } from '../src/lib/tag-config.ts'
@@ -189,10 +189,10 @@ test('the PostHog cookie domain follows the same rule as head.js', async () => {
 })
 
 test('OAuth code and state never leave the browser, on any event and any URL property', async () => {
-  assert.equal(stripOAuthParams('https://www.rtk-ai.app/docs/?code=abc&state=xyz'), 'https://www.rtk-ai.app/docs/')
-  assert.equal(stripOAuthParams('https://www.rtk-ai.app/x?utm_source=a&code=abc&rtk_from=x&state=s#top'), 'https://www.rtk-ai.app/x?utm_source=a&rtk_from=x#top')
-  assert.equal(stripOAuthParams('https://www.rtk-ai.app/x?promo_code=a&codes=b&state'), 'https://www.rtk-ai.app/x?promo_code=a&codes=b')
-  assert.equal(stripOAuthParams('$direct'), '$direct')
+  assert.equal(stripPrivateParams('https://www.rtk-ai.app/docs/?code=abc&state=xyz'), 'https://www.rtk-ai.app/docs/')
+  assert.equal(stripPrivateParams('https://www.rtk-ai.app/x?utm_source=a&code=abc&rtk_from=x&state=s#top'), 'https://www.rtk-ai.app/x?utm_source=a&rtk_from=x#top')
+  assert.equal(stripPrivateParams('https://www.rtk-ai.app/x?promo_code=a&codes=b&state'), 'https://www.rtk-ai.app/x?promo_code=a&codes=b')
+  assert.equal(stripPrivateParams('$direct'), '$direct')
   const s = stubEnv()
   await startTracking(s.env)
   const beforeSend = s.calls.find((c) => c[0] === 'init')[2].before_send
@@ -349,4 +349,45 @@ test('the docs footer has the cookie reset, Your Privacy Choices and the ads-off
   for (const n of ['id="footer-cookie-prefs"', 'id="footer-privacy-choices"', 'id="footer-ads-off" hidden', 'Advertising cookies are off', 'w.rtkConsentReset?.()', 'w.rtkOptOutAds?.()', "document.addEventListener('rtk:consent', readAdsOff)"]) {
     assert.ok(footer.includes(n), n)
   }
+})
+
+const DID = '019b4f3a-1c2d-7e8f-9a0b-1c2d3e4f5a6b'
+const SID = '019b4f3a-1c2d-7aaa-9a0b-1c2d3e4f5a6c'
+const phStub = ({ optedIn = true, id = DID, session = SID } = {}) => ({ has_opted_in_capturing: () => optedIn, get_distinct_id: () => id, get_session_id: () => session })
+const link = 'https://pro.preprod.rtk-ai.app/pricing?rtk_from=oss-footer#plans'
+
+test('Pro links carry the PostHog identity only off production and only with analytics consent', () => {
+  const preprod = { hostname: 'www.preprod.rtk-ai.app', proHost: 'pro.preprod.rtk-ai.app', consent: true, posthog: phStub() }
+  assert.equal(withPosthogIdentity(link, preprod), `https://pro.preprod.rtk-ai.app/pricing?rtk_from=oss-footer&ph_distinct_id=${DID}&ph_session_id=${SID}#plans`)
+  const prod = { ...preprod, hostname: 'www.rtk-ai.app', proHost: 'pro.rtk-ai.app' }
+  assert.equal(withPosthogIdentity('https://pro.rtk-ai.app/?rtk_from=oss-footer', prod), 'https://pro.rtk-ai.app/?rtk_from=oss-footer')
+  assert.equal(withPosthogIdentity(link, { ...preprod, cookieDomain: '.rtk-ai.app' }), link)
+  for (const consent of [null, false]) assert.equal(withPosthogIdentity(link, { ...preprod, consent }), link)
+  assert.equal(withPosthogIdentity(link, { ...preprod, posthog: phStub({ optedIn: false }) }), link)
+  assert.equal(withPosthogIdentity(link, { ...preprod, posthog: null }), link)
+  assert.equal(withPosthogIdentity(link, { ...preprod, posthog: phStub({ id: '$posthog_cookieless' }) }), link)
+  assert.equal(withPosthogIdentity(link, { ...preprod, posthog: phStub({ session: 'nope' }) }), `https://pro.preprod.rtk-ai.app/pricing?rtk_from=oss-footer&ph_distinct_id=${DID}#plans`)
+  assert.equal(withPosthogIdentity('https://discord.gg/rtk', preprod), 'https://discord.gg/rtk')
+  assert.equal(withPosthogIdentity('https://www.preprod.rtk-ai.app/docs/', preprod), 'https://www.preprod.rtk-ai.app/docs/')
+})
+
+test('the identity is added when the Pro link is clicked or middle-clicked', () => {
+  const listeners = {}
+  const doc = { addEventListener: (type, fn, capture) => { listeners[type] = [fn, capture] } }
+  let consent = null
+  startIdentityHandoff(doc, () => ({ hostname: 'www.preprod.rtk-ai.app', proHost: 'pro.preprod.rtk-ai.app', consent, posthog: phStub() }))
+  assert.equal(listeners.click[1], true)
+  const a = { href: link }
+  const target = { closest: (sel) => (sel === 'a[href]' ? a : null) }
+  listeners.click[0]({ target })
+  assert.equal(a.href, link)
+  consent = true
+  listeners.auxclick[0]({ target })
+  assert.ok(a.href.includes(`ph_distinct_id=${DID}`))
+  listeners.click[0]({ target })
+  assert.equal(a.href.match(/ph_distinct_id/g).length, 1)
+})
+
+test('the hand-off parameters are never sent to PostHog', () => {
+  assert.equal(stripPrivateParams(`https://pro.preprod.rtk-ai.app/?rtk_from=oss-footer&ph_distinct_id=${DID}&ph_session_id=${SID}`), 'https://pro.preprod.rtk-ai.app/?rtk_from=oss-footer')
 })
