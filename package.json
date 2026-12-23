@@ -10,6 +10,7 @@
     "build": "node scripts/prepare-docs.mjs && node scripts/build-search-index.mjs && node scripts/prepare-pipelines.mjs && node scripts/check-pipelines-safety.mjs && astro build",
     "preview": "astro preview",
     "check": "astro check",
+    "test": "node --test tests/",
     "astro": "astro",
     "build:pipelines": "node scripts/prepare-pipelines.mjs",
     "check:pipelines": "node scripts/check-pipelines-safety.mjs"
@@ -25,10 +26,12 @@
     "@astrojs/sitemap": "^3.7.2",
     "@astrojs/starlight": "^0.37.6",
     "astro": "^5.17.1",
+    "posthog-js": "1.460.0",
     "unist-util-visit": "^5.1.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "jsdom": "31.0.1",
     "smol-toml": "^1.9.1",
     "typescript": "^5.7.0"
   }

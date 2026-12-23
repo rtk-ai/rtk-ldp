@@ -4,7 +4,8 @@
  * based on the current page URL.
  */
 import Default from '@astrojs/starlight/components/Head.astro'
-import GoogleTag from '../global/GoogleTag.astro'
+import ConsentTags from '../global/ConsentTags.astro'
+import PostHog from '../global/PostHog.astro'
 
 const { entry, ...rest } = Astro.props
 
@@ -44,5 +45,6 @@ const breadcrumbSchema = {
 }
 ---
 <Default {...Astro.props} />
-<GoogleTag />
+<ConsentTags />
+<PostHog />
 <script type="application/ld+json" set:html={JSON.stringify(breadcrumbSchema)} />

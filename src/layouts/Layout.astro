@@ -4,7 +4,8 @@
  * Starlight pages use their own layout via the docs collection.
  */
 import { NON_DEFAULT_LOCALES, localizedPath } from '../lib/i18n'
-import GoogleTag from '../components/global/GoogleTag.astro'
+import ConsentTags from '../components/global/ConsentTags.astro'
+import PostHog from '../components/global/PostHog.astro'
 
 export interface Props {
   title?: string
@@ -75,7 +76,8 @@ const allSchemas = hasGraph
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#060b18" />
 
-    <GoogleTag />
+    <ConsentTags />
+    <PostHog />
 
     <title>{title}</title>
     <meta name="description" content={description} />

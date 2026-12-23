@@ -1,6 +1,7 @@
 ---
 // ProCta — RTK Pro CTA section, redirects to pro.rtk-ai.app
 import { t, type Lang } from '../../lib/i18n'
+import { PRO_URL } from '../../lib/handoff'
 
 interface Props {
   lang?: Lang
@@ -13,7 +14,7 @@ const { lang = 'en' } = Astro.props
       <div class="pro-badge"><span>{t('pro.badge', lang)}</span></div>
       <h2>RTK Pro</h2>
       <p class="pro-desc">{t('hero.pro_text', lang)}</p>
-      <a href="https://pro.rtk-ai.app" class="btn btn-primary pro-btn">
+      <a href={PRO_URL} class="btn btn-primary pro-btn">
         {t('pro.cta', lang)}
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
       </a>

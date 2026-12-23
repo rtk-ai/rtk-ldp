@@ -7,6 +7,7 @@ import { resolve, dirname } from 'path'
 import { fileURLToPath } from 'url'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
+const PRO_URL = (process.env.PUBLIC_PRO_URL || 'https://pro.rtk-ai.app').replace(/\/+$/, '')
 
 function hasContent(tab) {
   const dir = resolve(__dirname, `src/content/docs/${tab}`)
@@ -27,7 +28,7 @@ export default defineConfig({
   },
   redirects: {
     // RTK Cloud waitlist page → RTK Pro site
-    '/cloud/': 'https://pro.rtk-ai.app',
+    '/cloud/': `${PRO_URL}/?rtk_from=oss-cloud-redirect`,
     // Backcompat: old /guide/ URLs → new /docs/
     '/guide/': '/docs/',
     '/guide/what-rtk-covers/': '/docs/resources/what-rtk-covers/',

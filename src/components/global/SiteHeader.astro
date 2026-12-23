@@ -5,6 +5,7 @@ import IconDiscord from '../ui/icons/IconDiscord.astro'
 import IconSearch from '../ui/icons/IconSearch.astro'
 import { getRelativeLocaleUrl } from 'astro:i18n'
 import { t, LOCALES, type Lang } from '../../lib/i18n'
+import { PRO_URL } from '../../lib/handoff'
 
 interface Props {
   lang?: Lang
@@ -44,7 +45,7 @@ const benchHref = getRelativeLocaleUrl(currentLocale, '/benchmarks/')
       <a href="/pipelines/" class="nav-link">Pipelines</a>
       <a href={benchHref} class="nav-link">Benchmarks</a>
       <a href="/blog/" class="nav-link">Blog</a>
-      <a href="https://pro.rtk-ai.app" class="nav-link nav-link-pro">Pro</a>
+      <a href={PRO_URL} class="nav-link nav-link-pro">Pro</a>
       <span class="nav-divider" aria-hidden="true"></span>
       <a href="https://ko-fi.com/patrickszymkowiak" class="nav-icon-btn" target="_blank" rel="noopener" title="Support on Ko-fi" aria-label="Support on Ko-fi">
         <IconKofi size={16} />
@@ -116,7 +117,7 @@ const benchHref = getRelativeLocaleUrl(currentLocale, '/benchmarks/')
       <a href="/pipelines/">Pipelines</a>
       <a href={benchHref}>Benchmarks</a>
       <a href="/blog/">Blog</a>
-      <a href="https://pro.rtk-ai.app" class="nav-drawer-pro">Pro</a>
+      <a href={PRO_URL} class="nav-drawer-pro">Pro</a>
     </div>
     <div class="nav-drawer-actions">
       <a href="https://ko-fi.com/patrickszymkowiak" class="nav-drawer-action" target="_blank" rel="noopener"><IconKofi size={17} /><span>{t('ui.nav_support', lang)}</span></a>
