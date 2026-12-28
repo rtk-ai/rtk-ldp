@@ -1,0 +1,73 @@
+# RTK
+
+> RTK (Rust Token Killer) cuts what AI coding agents cost. It compresses the tool output an agent reads, routes work to cheaper models, and shares a setup as one pipeline file. It works with Claude Code, Cursor, Codex, GitHub Copilot and other coding agents, and needs no configuration to start. RTK is licensed under Apache 2.0 and BUSL 1.1: the rtk CLI and its command filters are Apache 2.0, the compression engine and the RTK Proxy are BUSL 1.1.
+
+RTK is a command-line tool that runs on the developer's machine. The BUSL 1.1 grant permits free production use; it does not permit offering RTK to third parties as a commercial product or service. An edition under Apache 2.0 only, without the compression engine, is also available: see Editions and Licensing. The benchmarks page publishes cost, tokens, pass rate and p-values for each RTK version. RTK Pro is the team product built on RTK: it has its own site and its own llms.txt, linked under Related.
+
+## Getting started
+
+- [Documentation](https://www.rtk-ai.app/docs/): what RTK does and how the docs are organised
+- [Quick Start](https://www.rtk-ai.app/docs/getting-started/quick-start/): get RTK running in 5 minutes and see the first token savings
+- [Installation](https://www.rtk-ai.app/docs/getting-started/installation/): install with curl, Homebrew, winget, Cargo or from source, and check the version
+- [Supported Agents](https://www.rtk-ai.app/docs/getting-started/supported-agents/): how to use RTK with Claude Code, Cursor, Copilot, Cline, Windsurf, Codex, OpenCode and other agents
+- [Configuration](https://www.rtk-ai.app/docs/getting-started/configuration/): config.toml, environment variables and per-project filters
+- [Embedding rtk in your own agent harness](https://www.rtk-ai.app/docs/getting-started/embedding/): call rtk rewrite from your own bash tool, with the exit-code contract and fail-open rules
+
+## Savings and analytics
+
+- [How RTK Savings Work](https://www.rtk-ai.app/docs/resources/savings-explained/): what RTK reduces, how bash output savings become cost savings, and why token counts are estimates
+- [What RTK Optimizes](https://www.rtk-ai.app/docs/resources/what-rtk-covers/): the commands and ecosystems RTK optimizes automatically
+- [Token Savings Analytics](https://www.rtk-ai.app/docs/analytics/gain/): measure the bash output reduction with rtk gain
+- [Discover and Session](https://www.rtk-ai.app/docs/analytics/discover/): find missed savings with rtk discover and track adoption with rtk session
+- [Benchmarks](https://www.rtk-ai.app/benchmarks/): measured savings across JavaScript, TypeScript, Python, Rust, Go and .NET, per RTK version, with downloadable reports
+
+## Pipelines
+
+- [Pipelines overview](https://www.rtk-ai.app/docs/pipelines/overview/): compose what RTK does with one pipeline.toml; everything beyond the default is opt-in
+- [Writing a Pipeline](https://www.rtk-ai.app/docs/pipelines/writing-pipelines/): where pipeline files live, the rule tree, actions, routing to a cheaper model, and overrides
+- [Methods](https://www.rtk-ai.app/docs/pipelines/methods/): the methods pipelines are composed from, and what each one costs and recovers
+- [Conditions and Judges](https://www.rtk-ai.app/docs/pipelines/conditions/): every condition a rule can test, including AI classifiers that decide on meaning
+- [Tasks and Upstreams](https://www.rtk-ai.app/docs/pipelines/tasks/): delegate reads, commands and writes to a cheaper model
+- [Directives](https://www.rtk-ai.app/docs/pipelines/directives/): the text RTK puts in front of the agent, and what it costs
+- [Reference Pipelines](https://www.rtk-ai.app/docs/pipelines/reference-pipelines/): the six built-in pipelines as literal files
+- [Pipeline Commands](https://www.rtk-ai.app/docs/pipelines/commands/): inspect, validate, explain, benchmark and share pipelines with rtk pipeline
+- [Plugins](https://www.rtk-ai.app/docs/pipelines/plugins/): write your own pipeline method in Rust and build it into rtk
+- [Errors and Warnings](https://www.rtk-ai.app/docs/pipelines/errors/): every pipeline diagnostic code and the engine's limits
+- [Reviewed pipelines](https://www.rtk-ai.app/pipelines/): reviewed pipelines listed with their cost results, quality impact and what they need
+
+## Proxy
+
+- [RTK Proxy](https://www.rtk-ai.app/docs/proxy/overview/): run the rtk-proxy daemon so the pipeline also runs on the requests the agent sends to the model
+- [What the Proxy Compresses](https://www.rtk-ai.app/docs/proxy/compression/): the pipeline rules the proxy runs on each request
+- [Proxy Configuration](https://www.rtk-ai.app/docs/proxy/configuration/): settings, supported provider dialects, HTTP endpoints and attribution headers
+
+## Reference
+
+- [Agent Coverage](https://www.rtk-ai.app/docs/resources/agent-coverage/): which parts of a pipeline work on each supported agent
+- [Editions and Licensing](https://www.rtk-ai.app/docs/resources/editions/): the three RTK downloads, which licence each carries (Apache 2.0, BUSL 1.1 or both), and how to install the Apache 2.0 only edition
+- [Telemetry and Privacy](https://www.rtk-ai.app/docs/resources/telemetry/): what RTK collects, how to opt out, and GDPR rights
+- [Troubleshooting](https://www.rtk-ai.app/docs/resources/troubleshooting/): common issues and how to fix them
+
+## Blog
+
+- [RTK v1: From CLI Compressor to Cost Reduction Engine](https://www.rtk-ai.app/blog/rtk-v1-release/): what changed in RTK v1
+- [Inside the RTK Transparency Lab](https://www.rtk-ai.app/blog/rtk-transparency-lab/): how each pre-release is tested so that compression never changes behaviour
+- [RTK on SkillsBench: What the Benchmark Measures](https://www.rtk-ai.app/blog/rtk-on-skillsbench/): a JetBrains study of RTK on SkillsBench, and our reproduction of it
+- [The RTK FinOps Story](https://www.rtk-ai.app/blog/amazon-ai-finops-2026/): how RTK grew from a filter for noisy bash output into cost reduction across the agent harness
+- [Amazon Fired Sonnet From One Job](https://www.rtk-ai.app/blog/amazon-decision-model-coding-agents/): what a small decision model saves in a coding agent
+- [Where Your Agent's Prompts End Up](https://www.rtk-ai.app/blog/dragos-canary-study-rtk-pro/): the Dragos canary study and what it means for teams running coding agents
+- [Why Your Team Isn't Rolling Out AI Agents to Everyone](https://www.rtk-ai.app/blog/rolling-out-ai-agents-to-everyone/): the five fears that keep coding agents with a few engineers, and what removes them
+- [85% of Your Best AI Users Take Risks](https://www.rtk-ai.app/blog/ey-work-reimagined-2026-coding-agents/): what EY's 2026 Work Reimagined study means for coding agents
+
+## Related
+
+- [RTK Pro](https://pro.rtk-ai.app/): the team product built on RTK
+- [RTK Pro llms.txt](https://pro.rtk-ai.app/llms.txt): the same kind of index for the RTK Pro site
+- [rtk on GitHub](https://github.com/rtk-ai/rtk): source code, releases and discussions
+
+## Optional
+
+- [Blog index](https://www.rtk-ai.app/blog/): all posts
+- [Blog RSS feed](https://www.rtk-ai.app/rss.xml): new posts
+- [Pipelines RSS feed](https://www.rtk-ai.app/pipelines/rss.xml): new reviewed pipelines
+- [Team](https://www.rtk-ai.app/team/): the team and open-source community behind RTK
