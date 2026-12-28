@@ -1,8 +1,8 @@
 # RTK
 
-> RTK (Rust Token Killer) is an open-source engine that cuts what AI coding agents cost. It compresses the tool output an agent reads, routes work to cheaper models, and lets a team share its setup as one pipeline file. It works with Claude Code, Cursor, Codex, GitHub Copilot and other coding agents, needs no configuration to start, and is licensed under Apache 2.0.
+> RTK (Rust Token Killer) cuts what AI coding agents cost. It compresses the tool output an agent reads, routes work to cheaper models, and shares a setup as one pipeline file. It works with Claude Code, Cursor, Codex, GitHub Copilot and other coding agents, and needs no configuration to start. RTK is licensed under Apache 2.0 and BUSL 1.1: the rtk CLI and its command filters are Apache 2.0, the compression engine and the RTK Proxy are BUSL 1.1.
 
-RTK is a command-line tool that runs on the developer's machine. The benchmarks page publishes cost, tokens, pass rate and p-values for each RTK version. RTK Pro is the team product built on RTK: it has its own site and its own llms.txt, linked under Related.
+RTK is a command-line tool that runs on the developer's machine. The BUSL 1.1 grant permits free production use; it does not permit offering RTK to third parties as a commercial product or service. An edition under Apache 2.0 only, without the compression engine, is also available: see Editions and Licensing. The benchmarks page publishes cost, tokens, pass rate and p-values for each RTK version. RTK Pro is the team product built on RTK: it has its own site and its own llms.txt, linked under Related.
 
 ## Getting started
 
@@ -33,7 +33,7 @@ RTK is a command-line tool that runs on the developer's machine. The benchmarks 
 - [Pipeline Commands](https://www.rtk-ai.app/docs/pipelines/commands/): inspect, validate, explain, benchmark and share pipelines with rtk pipeline
 - [Plugins](https://www.rtk-ai.app/docs/pipelines/plugins/): write your own pipeline method in Rust and build it into rtk
 - [Errors and Warnings](https://www.rtk-ai.app/docs/pipelines/errors/): every pipeline diagnostic code and the engine's limits
-- [Reviewed pipelines](https://www.rtk-ai.app/pipelines/): community pipelines listed with their cost results, quality impact and requirements
+- [Reviewed pipelines](https://www.rtk-ai.app/pipelines/): reviewed pipelines listed with their cost results, quality impact and what they need
 
 ## Proxy
 
@@ -44,7 +44,7 @@ RTK is a command-line tool that runs on the developer's machine. The benchmarks 
 ## Reference
 
 - [Agent Coverage](https://www.rtk-ai.app/docs/resources/agent-coverage/): which parts of a pipeline work on each supported agent
-- [Editions and Licensing](https://www.rtk-ai.app/docs/resources/editions/): what ships in each RTK download and which licence it carries
+- [Editions and Licensing](https://www.rtk-ai.app/docs/resources/editions/): the three RTK downloads, which licence each carries (Apache 2.0, BUSL 1.1 or both), and how to install the Apache 2.0 only edition
 - [Telemetry and Privacy](https://www.rtk-ai.app/docs/resources/telemetry/): what RTK collects, how to opt out, and GDPR rights
 - [Troubleshooting](https://www.rtk-ai.app/docs/resources/troubleshooting/): common issues and how to fix them
 
