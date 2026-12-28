@@ -282,6 +282,8 @@
       }
     }
 
+    if (data.first_at > 0 && now() - data.first_at >= CAMPAIGN_DAYS * DAY) for (const key of RTK_KEYS) delete data[key];
+
     if (consent.analytics) {
       if (landing.has('rtk_from')) data.rtk_from = landing.get('rtk_from').slice(0, 500);
       if (!(data.first_at > 0)) Object.assign(data, firstTouch(clickId));
@@ -296,7 +298,7 @@
     const hasAny = (keys) => keys.some((key) => key in data);
     const deadlines = [];
     if (data.at > 0) {
-      if (hasAny(['first_paid', ...UTM_KEYS, 'rtk_from'])) deadlines.push(data.at + CAMPAIGN_DAYS * DAY);
+      if (hasAny(['first_paid', ...UTM_KEYS])) deadlines.push(data.at + CAMPAIGN_DAYS * DAY);
       else if (hasAny(CLICK_ID_KEYS)) deadlines.push(data.at + CLICK_ID_DAYS * DAY);
     }
     if (data.first_at > 0 && hasAny(RTK_KEYS)) deadlines.push(data.first_at + CAMPAIGN_DAYS * DAY);

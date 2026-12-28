@@ -503,6 +503,28 @@ test('the deadline is never pushed: it runs from first_at for the first touch', 
   assert.equal(p.cookie('rtk_attribution').maxAge, 295 * DAY)
 })
 
+test('first visit fields are dropped 13 months after the first visit, even when a later ad keeps the cookie alive', async () => {
+  const nowMs = Date.UTC(2028, 1, 1)
+  const now = nowMs / 1000
+  const visit = (firstDays) => ({
+    at: now - 10 * DAY, first_paid: 'google', utm_source: 'google', gclid: 'g', rtk_from: 'oss-header',
+    first_at: now - firstDays * DAY, first_source: 'github.com', first_medium: 'referral', first_referrer: 'github.com', first_campaign: 'old', first_content: 'old', first_landing: 'www:/docs/',
+  })
+  const load = async (firstDays) => {
+    const jar = new CookieJar()
+    seed(jar, 'rtk_consent', { analytics: true, ads: true, by: 'user', at: now - 10 })
+    seed(jar, 'rtk_attribution', visit(firstDays))
+    const p = boot({ jar, nowMs, url: 'https://pro.rtk-ai.app/pricing' })
+    await settle()
+    return p.value('rtk_attribution')
+  }
+  assert.deepEqual(await load(394), visit(394))
+  assert.deepEqual(await load(396), {
+    at: now - 10 * DAY, first_paid: 'google', utm_source: 'google', gclid: 'g',
+    first_at: now, first_source: 'direct', first_medium: 'none', first_landing: 'pro:/pricing',
+  })
+})
+
 test('click IDs older than 90 days are dropped', async () => {
   const nowMs = Date.UTC(2027, 3, 1)
   const now = nowMs / 1000
