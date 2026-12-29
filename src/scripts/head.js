@@ -24,15 +24,15 @@
   const CONFIG = window.rtkTagConfig || {};
   const IS_PRO = CONFIG.site === 'pro';
   const SITE = IS_PRO ? 'pro' : 'www';
-  const GA_SITE = CONFIG.gaSite || '';
-  const GA_SHARED = CONFIG.gaShared || '';
-  const IS_AD_HOST = location.hostname.endsWith('.rtk-ai.app') && !location.hostname.endsWith('.preprod.rtk-ai.app');
-  const adId = (value) => (IS_AD_HOST && value) || '';
-  const GOOGLE_ADS = adId(CONFIG.googleAds);
-  const GOOGLE_ADS_SIGNUP_LABEL = adId(CONFIG.googleAdsSignupLabel);
-  const LINKEDIN_PARTNER_ID = adId(CONFIG.linkedinPartnerId);
-  const REDDIT_PIXEL_ID = adId(CONFIG.redditPixelId);
-  const X_PIXEL_ID = adId(CONFIG.xPixelId);
+  const IS_PRODUCTION_HOST = location.hostname.endsWith('.rtk-ai.app') && !location.hostname.endsWith('.preprod.rtk-ai.app');
+  const productionId = (value) => (IS_PRODUCTION_HOST && value) || '';
+  const GA_SITE = productionId(CONFIG.gaSite);
+  const GA_SHARED = productionId(CONFIG.gaShared);
+  const GOOGLE_ADS = productionId(CONFIG.googleAds);
+  const GOOGLE_ADS_SIGNUP_LABEL = productionId(CONFIG.googleAdsSignupLabel);
+  const LINKEDIN_PARTNER_ID = productionId(CONFIG.linkedinPartnerId);
+  const REDDIT_PIXEL_ID = productionId(CONFIG.redditPixelId);
+  const X_PIXEL_ID = productionId(CONFIG.xPixelId);
   const API = (CONFIG.api || '').replace(/\/+$/, '');
   const PRIVACY_URL = CONFIG.privacyUrl || '/privacy';
   const LINKEDIN_CONVERSIONS = CONFIG.linkedinConversions || {};
@@ -282,6 +282,8 @@
       }
     }
 
+    if (data.first_at > 0 && now() - data.first_at >= CAMPAIGN_DAYS * DAY) for (const key of RTK_KEYS) delete data[key];
+
     if (consent.analytics) {
       if (landing.has('rtk_from')) data.rtk_from = landing.get('rtk_from').slice(0, 500);
       if (!(data.first_at > 0)) Object.assign(data, firstTouch(clickId));
@@ -296,7 +298,7 @@
     const hasAny = (keys) => keys.some((key) => key in data);
     const deadlines = [];
     if (data.at > 0) {
-      if (hasAny(['first_paid', ...UTM_KEYS, 'rtk_from'])) deadlines.push(data.at + CAMPAIGN_DAYS * DAY);
+      if (hasAny(['first_paid', ...UTM_KEYS])) deadlines.push(data.at + CAMPAIGN_DAYS * DAY);
       else if (hasAny(CLICK_ID_KEYS)) deadlines.push(data.at + CLICK_ID_DAYS * DAY);
     }
     if (data.first_at > 0 && hasAny(RTK_KEYS)) deadlines.push(data.first_at + CAMPAIGN_DAYS * DAY);
