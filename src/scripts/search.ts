@@ -3,6 +3,8 @@
  * No external deps, pure TypeScript, fuzzy scoring.
  */
 
+import { track } from './track.ts'
+
 export interface SearchEntry {
   id: string
   title: string
@@ -114,6 +116,15 @@ export function initSearch(entries: SearchEntry[]): void {
 
   let activeIndex = -1
   let debounceTimer: ReturnType<typeof setTimeout>
+  let lastQuery = ''
+  let lastCount = 0
+
+  function reportSearch(): void {
+    if (!lastQuery) return
+    track('docs_search', { query: lastQuery.slice(0, 100), results: lastCount }, { transport: 'sendBeacon' })
+    lastQuery = ''
+    lastCount = 0
+  }
 
   function openModal(): void {
     modal.removeAttribute('hidden')
@@ -126,6 +137,7 @@ export function initSearch(entries: SearchEntry[]): void {
   }
 
   function closeModal(): void {
+    reportSearch()
     modal.setAttribute('hidden', '')
     modal.setAttribute('aria-hidden', 'true')
     document.body.style.overflow = ''
@@ -170,6 +182,8 @@ export function initSearch(entries: SearchEntry[]): void {
     activeIndex = -1
     if (!query.trim()) { renderEmpty(resultsList!); return }
     const found = searchEntries(entries, query)
+    lastQuery = query
+    lastCount = found.length
     if (!found.length) {
       renderNoResults(resultsList!, query)
     } else {

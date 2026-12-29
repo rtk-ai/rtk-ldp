@@ -11,6 +11,9 @@ const year = new Date().getFullYear()
     <div class="footer-left">
       <span class="footer-logo">RTK</span>
       <span class="footer-copy">© {year} RTK AI. All rights reserved.</span>
+      <button type="button" class="footer-link" id="footer-cookie-prefs">Cookie preferences</button>
+      <button type="button" class="footer-link" id="footer-privacy-choices">Your Privacy Choices</button>
+      <span class="footer-copy" id="footer-ads-off" hidden>Advertising cookies are off</span>
     </div>
     <nav class="footer-nav" aria-label="Footer navigation">
       <a href="/guide/" class="footer-link">Docs</a>
@@ -19,6 +22,27 @@ const year = new Date().getFullYear()
     </nav>
   </div>
 </footer>
+
+<script>
+  type ConsentWindow = Window & {
+    rtkConsentReset?: () => void
+    rtkOptOutAds?: () => void
+    rtkVisitor?: () => { consent: { ads: boolean } | null }
+  }
+  const w = window as ConsentWindow
+  document.getElementById('footer-cookie-prefs')?.addEventListener('click', () => {
+    w.rtkConsentReset?.()
+  })
+  document.getElementById('footer-privacy-choices')?.addEventListener('click', () => {
+    w.rtkOptOutAds?.()
+  })
+  const adsOff = document.getElementById('footer-ads-off')
+  const readAdsOff = () => {
+    if (adsOff) adsOff.hidden = w.rtkVisitor?.()?.consent?.ads !== false
+  }
+  readAdsOff()
+  document.addEventListener('rtk:consent', readAdsOff)
+</script>
 
 <style>
   .site-footer {
@@ -41,6 +65,7 @@ const year = new Date().getFullYear()
   .footer-left {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 0.75rem;
   }
 
@@ -66,6 +91,13 @@ const year = new Date().getFullYear()
     color: var(--text-muted);
     text-decoration: none;
     transition: color 150ms ease;
+  }
+  button.footer-link {
+    border: 0;
+    background: none;
+    padding: 0;
+    font-family: inherit;
+    cursor: pointer;
   }
   .footer-link:hover {
     color: var(--text-bright);

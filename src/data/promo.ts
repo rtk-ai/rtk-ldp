@@ -1,3 +1,5 @@
+import { proUrl } from '../lib/handoff'
+
 /**
  * Top banner on the landing page (NavV3, `promo` prop).
  *
@@ -18,4 +20,4 @@ export const BLACK_FRIDAY_YEAR = '2026'
 export const BLACK_FRIDAY_DISCOUNT = 90
 
 /** Where the Black Friday bar links. */
-export const BLACK_FRIDAY_HREF = 'https://pro.rtk-ai.app/pricing'
+export const BLACK_FRIDAY_HREF = proUrl('black-friday-bar', '/pricing')

@@ -7,6 +7,7 @@ import IconLinkedIn from '../../ui/icons/IconLinkedIn.astro'
 import IconXLogo from '../../ui/icons/IconXLogo.astro'
 import { getRelativeLocaleUrl } from 'astro:i18n'
 import { t, LOCALES, localizedPath, type Lang } from '../../../lib/i18n'
+import { proUrl } from '../../../lib/handoff'
 import { TOP_BANNER, BLACK_FRIDAY_HREF, BLACK_FRIDAY_YEAR, BLACK_FRIDAY_DISCOUNT } from '../../../data/promo'
 
 interface Props {
@@ -51,7 +52,7 @@ const resourceItems = [
 ]
 
 const communityItems = [
-  { href: 'https://github.com/rtk-ai/rtk', label: t('footer.github_repo', lang), ext: true, icon: 'gh' },
+  { href: 'https://github.com/rtk-ai/rtk', label: t('footer.github_repo', lang), ext: true, icon: 'gh', repo: true },
   { href: 'https://discord.gg/RySmvNF5kF', label: t('ui.nav_discord', lang), ext: true, icon: 'discord' },
   { href: 'https://www.linkedin.com/company/112306788', label: t('footer.linkedin', lang), ext: true, icon: 'li' },
   { href: 'https://x.com/rtkailabs', label: t('footer.x_profile', lang), ext: true, icon: 'x' },
@@ -65,7 +66,7 @@ const caret = `<svg class="caret" width="11" height="11" viewBox="0 0 24 24" fil
 ---
 <nav class="lp3-nav" aria-label={t('aria.main_nav', lang)}>
   {promo && blackFriday && (
-    <a class="lp3-bfbar" href={BLACK_FRIDAY_HREF} target="_blank" rel="noopener">
+    <a class="lp3-bfbar" href={BLACK_FRIDAY_HREF} data-ph-event="pro_handoff_click" data-ph-placement="black-friday-bar" target="_blank" rel="noopener">
       <span class="lp3-bfbar-inner">
         <span class="bf-coupon">
           <span class="bf-year">{BLACK_FRIDAY_YEAR}</span>
@@ -81,7 +82,7 @@ const caret = `<svg class="caret" width="11" height="11" viewBox="0 0 24 24" fil
     </a>
   )}
   {promo && !blackFriday && (
-    <a class="lp3-probar" href="https://pro.rtk-ai.app" target="_blank" rel="noopener" aria-label={proLabel}>
+    <a class="lp3-probar" href={proUrl('promo-bar')} data-ph-event="pro_handoff_click" data-ph-placement="promo-bar" target="_blank" rel="noopener" aria-label={proLabel}>
       <span class="lp3-probar-track" aria-hidden="true">
         {[0, 1].map(() => (
           <span class="lp3-probar-pass">
@@ -115,7 +116,7 @@ const caret = `<svg class="caret" width="11" height="11" viewBox="0 0 24 24" fil
         <summary>{t('nav.product', lang)}<Fragment set:html={caret} /></summary>
         <div class="lp3-menu-panel">
           {productItems.map(i => <a href={i.href} {...(i.ext ? { target: '_blank', rel: 'noopener' } : {})}>{i.label}{i.ext && <span aria-hidden="true"> ↗</span>}</a>)}
-          <a href="https://pro.rtk-ai.app" class="is-pro" target="_blank" rel="noopener">
+          <a href={proUrl('nav-product')} class="is-pro" data-ph-event="pro_handoff_click" data-ph-placement="nav-product" target="_blank" rel="noopener">
             <span class="dot" aria-hidden="true"></span>RTK Pro
           </a>
         </div>
@@ -137,7 +138,7 @@ const caret = `<svg class="caret" width="11" height="11" viewBox="0 0 24 24" fil
         <summary>{t('footer.col_community', lang)}<Fragment set:html={caret} /></summary>
         <div class="lp3-menu-panel">
           {communityItems.map(i => (
-            <a href={i.href} {...(i.ext ? { target: '_blank', rel: 'noopener' } : {})}>
+            <a href={i.href} {...(i.ext ? { target: '_blank', rel: 'noopener' } : {})} {...(i.repo ? { 'data-ph-event': 'github_click', 'data-ph-placement': 'nav-community' } : {})}>
               {i.icon === 'gh' && <IconGitHub size={14} />}
               {i.icon === 'discord' && <IconDiscord size={14} />}
               {i.icon === 'kofi' && <IconKofi size={14} />}
@@ -153,6 +154,8 @@ const caret = `<svg class="caret" width="11" height="11" viewBox="0 0 24 24" fil
     <div class="lp3-nav-actions">
       <a
         href="https://github.com/rtk-ai/rtk"
+        data-ph-event="github_click"
+        data-ph-placement="nav-star"
         class="lp3-nav-gh"
         target="_blank"
         rel="noopener"
@@ -199,7 +202,7 @@ const caret = `<svg class="caret" width="11" height="11" viewBox="0 0 24 24" fil
 <div class="lp3-drawer" id="lp3-drawer" aria-hidden="true">
   <span class="lp3-drawer-label">{t('nav.product', lang)}</span>
   {productItems.map(i => <a href={i.href} {...(i.ext ? { target: '_blank', rel: 'noopener' } : {})}>{i.label}</a>)}
-  <a href="https://pro.rtk-ai.app" class="is-pro">RTK Pro</a>
+  <a href={proUrl('nav-mobile')} class="is-pro" data-ph-event="pro_handoff_click" data-ph-placement="nav-mobile">RTK Pro</a>
 
   <span class="lp3-drawer-label">{t('nav.resources', lang)}</span>
   <a href="/guide/">{t('ui.nav_docs', lang)}</a>
@@ -210,7 +213,7 @@ const caret = `<svg class="caret" width="11" height="11" viewBox="0 0 24 24" fil
 
   <span class="lp3-drawer-label">{t('footer.col_community', lang)}</span>
   {communityItems.map(i => (
-    <a href={i.href} {...(i.ext ? { target: '_blank', rel: 'noopener' } : {})}>{i.label}</a>
+    <a href={i.href} {...(i.ext ? { target: '_blank', rel: 'noopener' } : {})} {...(i.repo ? { 'data-ph-event': 'github_click', 'data-ph-placement': 'nav-mobile-community' } : {})}>{i.label}</a>
   ))}
 
   <div class="lp3-drawer-lang" aria-label={t('aria.language', lang)}>

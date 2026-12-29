@@ -1,5 +1,6 @@
 ---
 import { t, type Lang } from '../../../lib/i18n'
+import { proUrl } from '../../../lib/handoff'
 
 interface Props {
   lang?: Lang
@@ -35,7 +36,9 @@ const features = [
 
       <div class="lp3-pro-foot">
         <a
-          href="https://pro.rtk-ai.app"
+          href={proUrl('pro-cta')}
+          data-ph-event="pro_handoff_click"
+          data-ph-placement="pro-cta"
           class="lp3-btn lp3-btn-primary"
           target="_blank"
           rel="noopener"
