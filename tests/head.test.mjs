@@ -140,7 +140,7 @@ test('Accept grants all four signals, loads every tag and is shared with the oth
   assert.deepEqual(configs(dl), ['G-SITE', 'G-SHARED', 'AW-1'])
   const scripts = p.scripts()
   assert.ok(scripts.some((s) => s.startsWith('https://www.googletagmanager.com/gtag/js?id=G-SITE')))
-  assert.ok(scripts.some((s) => s.includes('snap.licdn.com')))
+  assert.ok(scripts.some((s) => new URL(s).hostname === 'snap.licdn.com'))
   assert.ok(scripts.some((s) => s.includes('redditstatic.com/ads/pixel.js?pixel_id=a2_test')))
   assert.ok(scripts.some((s) => s.includes('static.ads-twitter.com/uwt.js')))
   assert.ok(p.requests.some((r) => r.url.endsWith('/api/banner-count') && r.body === 'analytics=1&ads=1'))
